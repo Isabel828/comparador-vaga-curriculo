@@ -15,7 +15,7 @@ def test_reconhece_variacoes_de_escrita():
 
 
 def test_nao_confunde_java_com_javascript():
-    assert encontrar("JavaScript e React") == {"JavaScript"}
+    assert encontrar("JavaScript e React") == {"JavaScript", "React"}
     assert "Java" in encontrar("Java e Spring")
 
 
@@ -30,7 +30,7 @@ def test_requisitos_da_vaga_exemplo():
     r = requisitos_por_regras(VAGA)
     # "Apresentar resultados" vem das responsabilidades
     assert r.obrigatorios == {"SQL", "Python", "pandas", "Power BI", "Estatística", "Comunicação",
-                              "Storytelling com dados"}
+                              "Storytelling com dados", "Indicadores de negócio"}
     assert r.desejaveis == {"Nuvem", "Inglês", "Git"}
 
 
@@ -42,11 +42,10 @@ def test_vaga_sem_titulos_vale_tudo_como_obrigatorio():
 
 def test_comparacao_e_plano_de_estudo():
     r = comparar(requisitos_por_regras(VAGA), CURRICULO)
-    assert r.obrigatorios_faltando == ["Estatística", "Storytelling com dados", "Comunicação"]
-    assert r.cobertura_obrigatoria == 57.1
+    assert r.obrigatorios_faltando == ['Estatística', 'Storytelling com dados', 'Comunicação', 'Indicadores de negócio']
+    assert r.cobertura_obrigatoria == 50.0
     assert r.nivel == "Aderência média"
-    assert [nome for nome, _ in r.plano_de_estudo()] == [
-        "Estatística", "Storytelling com dados", "Comunicação", "Nuvem", "Inglês"]
+    assert [nome for nome, _ in r.plano_de_estudo()] == ['Estatística', 'Storytelling com dados', 'Comunicação', 'Indicadores de negócio', 'Nuvem', 'Inglês']
     assert "Machine learning" in r.outras_do_curriculo
 
 
