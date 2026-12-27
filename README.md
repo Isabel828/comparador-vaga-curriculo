@@ -2,7 +2,7 @@
 
 **Mostra quais requisitos de uma vaga o currículo cobre, o que falta e o que estudar**
 
-`Python 3.12` · `Streamlit` · `JavaScript (PWA)` · `LLM opcional com validação` · `30 testes automatizados`
+`Python 3.12` · `Streamlit` · `JavaScript (PWA)` · `LLM opcional com validação` · `36 testes automatizados`
 
 **Usar no celular:** [isabel828.github.io/comparador](https://isabel828.github.io/comparador/)
 
@@ -26,16 +26,21 @@ A pasta [`web/`](web) tem a mesma análise em JavaScript, como aplicativo web in
 - **Resumo profissional** para a vaga, montado só com as competências que já estão no currículo.
 - **Acompanhamento de candidaturas:** situação de cada vaga (salva, me candidatei, entrevista, aprovada, recusada), data para verificar de novo e anotações. O app avisa quando há candidaturas para verificar.
 - **Compartilhar:** com o app instalado no Android, a vaga pode ser enviada do navegador ou de outro app pelo botão Compartilhar.
+- **Candidatar-se:** gera o currículo em PDF ajustado para a vaga (resumo da vaga no topo e as competências pedidas primeiro, com experiência, formação e projetos como estão no original), a mensagem para o recrutador e a carta de apresentação, e um treino de entrevista com perguntas tiradas dos requisitos, onde a pessoa escreve e guarda as respostas.
+- **Buscar vagas:** abre a busca já preenchida na Gupy, no LinkedIn, no Indeed e no Google Vagas, com sugestões de termos tiradas dos currículos e das vagas já comparadas. A Gupy não tem busca pública para aplicativos (a API dela é para empresas), por isso a vaga escolhida volta para o app pelo botão Compartilhar.
+- **O que o mercado pede:** junta todas as vagas comparadas, mostra as competências mais pedidas, quais o currículo já cobre e uma lista de prioridades de estudo pelo que mais falta.
 - **Cópia de segurança** em arquivo, para trocar de aparelho sem perder nada.
 - **Funciona sem internet** depois da primeira abertura.
 
 <br clear="right">
 
+<img src="docs/app-candidatura.png" alt="Currículo em PDF gerado pelo app, treino de entrevista e painel com o que o mercado pede" width="820">
+
 <img src="docs/app-celular-telas.png" alt="Telas do app: entrada com vários currículos, dados da vaga e candidatura, lista de vagas com lembrete" width="820">
 
 ### IA opcional
 
-Nos Ajustes, a pessoa pode colar uma chave gratuita do Google Gemini. Com ela, a IA encontra requisitos que não estão no catálogo, sugere ajustes no currículo e escreve um resumo para a vaga.
+Nos Ajustes, a pessoa pode colar uma chave gratuita do Google Gemini. Com ela, a IA encontra requisitos que não estão no catálogo, sugere ajustes no currículo, escreve um resumo, a mensagem e a carta, e cria perguntas de entrevista específicas da vaga.
 
 - A chave fica só no aparelho e não entra na cópia de segurança.
 - Antes do envio, o app tira e-mail, telefone, CPF e links do texto.
@@ -89,6 +94,7 @@ Diferenciais que faltam:   Nuvem, Inglês
 | JavaScript, HTML e CSS | Aplicativo para celular (PWA), sem servidor |
 | Google Gemini (opcional) | Requisitos fora do catálogo, dicas e resumo, com a chave da própria pessoa |
 | pdf.js | Leitura do PDF no aparelho |
+| jsPDF | Currículo ajustado em PDF, gerado no aparelho |
 | pypdf | Leitura do currículo em PDF |
 | API compatível com OpenAI | Classificação opcional dos requisitos por IA |
 | pytest, node:test e GitHub Actions | Testes a cada envio |
@@ -107,6 +113,7 @@ comparador-vaga-curriculo/
 ├── web/                  # Aplicativo para celular
 │   ├── motor.js          # Mesma lógica de analise.py, dados da vaga e resumo
 │   ├── ia.js             # IA opcional com validação da resposta
+│   ├── textos.js         # Mensagem, carta, entrevista, painel do mercado, busca e currículo ajustado
 │   ├── app.js            # Tela, leitura de PDF, histórico
 │   ├── sw.js             # Funcionamento sem internet
 │   └── testes/           # Testes do motor, comparando com a versão em Python
@@ -187,7 +194,7 @@ node --test web/testes/*.test.mjs
 
 Os 14 testes em Python cobrem: variações de escrita, Java x JavaScript, separação das seções da vaga, requisitos da vaga de exemplo, vaga sem títulos, vaga que começa apresentando a empresa, vaga em inglês, títulos desconhecidos, vaga sem competências conhecidas, cobertura e plano de estudo, validação da resposta da IA (formato certo, nomes inventados e formato errado) e uso das regras quando a IA falha.
 
-Os 16 testes do aplicativo conferem que o motor em JavaScript dá o mesmo resultado que o Python na vaga de exemplo, a evidência do currículo, o plano com exemplo de frase, vagas em português e inglês, vaga sem competências conhecidas, o catálogo igual nas duas versões, a leitura de modalidade, nível, salário e carga horária, a comparação com o salário de referência, o resumo sem competências que o currículo não mostra, a remoção de contatos antes da IA e a recusa de trechos que a IA inventou.
+Os 22 testes do aplicativo conferem que o motor em JavaScript dá o mesmo resultado que o Python na vaga de exemplo, a evidência do currículo, o plano com exemplo de frase, vagas em português e inglês, vaga sem competências conhecidas, o catálogo igual nas duas versões, a leitura de modalidade, nível, salário e carga horária, a comparação com o salário de referência, o resumo sem competências que o currículo não mostra, a remoção de contatos antes da IA a recusa de trechos que a IA inventou, a mensagem e a carta sem competências que o currículo não tem, as perguntas de entrevista, a soma do painel do mercado, os links de busca e a montagem do currículo ajustado.
 
 ## Limitações
 

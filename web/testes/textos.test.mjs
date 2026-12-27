@@ -1,0 +1,61 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { Comparador } from "../motor.js";
+import { nomeDoCurriculo, montarMensagem, montarCarta, perguntasEntrevista, agregarMercado, linksBusca, separarSecoes, montarCurriculoAjustado } from "../textos.js";
+
+const raiz = new URL("../../", import.meta.url);
+const comp = new Comparador(JSON.parse(readFileSync(new URL("comparador/catalogo.json", raiz), "utf8")));
+const vaga = readFileSync(new URL("exemplos/vaga_analista_dados.txt", raiz), "utf8");
+const cv = readFileSync(new URL("exemplos/curriculo_exemplo.txt", raiz), "utf8");
+const r = comp.comparar(vaga, cv);
+
+test("nome vem da primeira linha do currículo", () => {
+  assert.equal(nomeDoCurriculo(cv), "Maria Exemplo");
+  assert.equal(nomeDoCurriculo("maria@email.com\nResumo"), "");
+});
+
+test("mensagem e carta citam só competências que o currículo tem", () => {
+  const m = montarMensagem({ titulo: "Analista de Dados", nome: "Maria Exemplo", resultado: r, comparador: comp });
+  assert.match(m, /Python, SQL, pandas e Power BI/);
+  assert.ok(!m.includes("Estatística"));
+  const c = montarCarta({ titulo: "Analista de Dados", nome: "Maria Exemplo", resumo: "", resultado: r, comparador: comp });
+  assert.match(c, /Estou estudando Estatística e Storytelling com dados/);
+  assert.ok(c.endsWith("Atenciosamente,\nMaria Exemplo"));
+});
+
+test("perguntas de entrevista saem dos requisitos", () => {
+  const q = perguntasEntrevista({ titulo: "Analista de Dados", resultado: r, comparador: comp }).map((x) => x.pergunta);
+  assert.ok(q.includes("Conte uma situação em que você usou Python."));
+  assert.ok(q.includes("A vaga pede Estatística. Qual é a sua experiência com isso?"));
+  assert.equal(q[q.length - 1], "Você tem alguma pergunta para nós?");
+});
+
+test("painel do mercado soma as vagas e prioriza o que mais falta", () => {
+  const outra = comp.comparar("Requisitos\n- SQL\n- Estatística\n- Docker", cv);
+  const m = agregarMercado([{ vaga, resultado: r }, { vaga: "x", resultado: outra }, { vaga, resultado: r }]);
+  assert.equal(m.total, 2);
+  const sql = m.itens.find((i) => i.nome === "SQL");
+  assert.deepEqual([sql.vagas, sql.atendido, sql.pctVagas], [2, 2, 100]);
+  assert.equal(m.prioridades[0].nome, "Estatística");
+  assert.equal(m.prioridades[0].faltaEm, 2);
+  assert.equal(m.media, Math.round((r.coberturaObrigatoria + outra.coberturaObrigatoria) / 2));
+});
+
+test("links de busca já preenchidos", () => {
+  const l = linksBusca("analista de dados", { remoto: true });
+  assert.equal(l[0].url, "https://portal.gupy.io/job-search/term=analista%20de%20dados");
+  assert.match(l[1].url, /f_WT=2/);
+  assert.match(linksBusca("dados", { local: "São Luís" })[2].url, /l=S%C3%A3o%20Lu%C3%ADs/);
+});
+
+test("currículo ajustado: resumo novo, competências da vaga primeiro, resto igual", () => {
+  const s = separarSecoes(cv);
+  assert.deepEqual(s.secoes.map((x) => x.titulo), ["Resumo", "Experiência", "Projetos", "Competências"]);
+  const a = montarCurriculoAjustado({ texto: cv, resumo: "Resumo novo.", resultado: r, comparador: comp });
+  assert.equal(a.nome, "Maria Exemplo");
+  assert.equal(a.subtitulo, "Analista de Dados");
+  assert.deepEqual(a.secoes.map((x) => x.titulo), ["Resumo profissional", "Competências", "Experiência", "Projetos"]);
+  assert.ok(a.secoes[1].linhas[0].startsWith("Python · SQL · pandas · Power BI · Git"));
+  assert.deepEqual(a.secoes[2].linhas, s.secoes[1].linhas);
+});
