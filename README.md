@@ -2,11 +2,45 @@
 
 **Mostra quais requisitos de uma vaga o currículo cobre, o que falta e o que estudar**
 
-`Python 3.12` · `Streamlit` · `LLM opcional com validação` · `14 testes automatizados`
+`Python 3.12` · `Streamlit` · `JavaScript (PWA)` · `LLM opcional com validação` · `30 testes automatizados`
+
+**Usar no celular:** [isabel828.github.io/comparador](https://isabel828.github.io/comparador/)
 
 Quem procura emprego lê dezenas de vagas e precisa decidir rápido onde vale se candidatar e o que estudar. A aplicação recebe a descrição da vaga e o currículo (texto ou PDF), separa os requisitos obrigatórios dos diferenciais, compara com as competências do currículo e mostra a cobertura, as lacunas e uma sugestão de estudo para cada uma.
 
 <img src="docs/tela.png" alt="Tela do comparador com a cobertura dos requisitos e o plano de estudo" width="820">
+
+## Aplicativo para celular
+
+A pasta [`web/`](web) tem a mesma análise em JavaScript, como aplicativo web instalável (PWA). Ele roda no próprio aparelho: o texto da vaga e do currículo não é enviado para nenhum servidor.
+
+<img src="docs/app-celular.png" alt="Resultado no celular: 50% dos requisitos obrigatórios, com o trecho do currículo onde cada competência foi encontrada" width="300" align="right">
+
+- **Instalar:** abra [isabel828.github.io/comparador](https://isabel828.github.io/comparador/) no Chrome do Android e toque em "Instalar" (ou no menu, "Adicionar à tela inicial"). No iPhone, no Safari: Compartilhar, "Adicionar à Tela de Início".
+- **Currículo em PDF** lido no aparelho com pdf.js, e guardado para as próximas vagas (pode desligar).
+- **Evidência:** para cada requisito atendido, mostra a linha do currículo onde ele aparece.
+- **Como melhorar:** para cada lacuna, uma sugestão de estudo e um exemplo de frase para o currículo, para quem já tem a experiência mas não escreveu com as palavras da vaga.
+- **Palavras-chave** da vaga para copiar.
+- **Dados da vaga:** modalidade (remoto, híbrido, presencial, com alerta quando o texto se contradiz), nível, salário (ignorando vale-refeição e outros benefícios) comparado com um valor de referência, e carga horária.
+- **Vários currículos** (por exemplo: dados, desenvolvimento, suporte): o app compara a vaga com todos e mostra qual é o mais aderente.
+- **Resumo profissional** para a vaga, montado só com as competências que já estão no currículo.
+- **Acompanhamento de candidaturas:** situação de cada vaga (salva, me candidatei, entrevista, aprovada, recusada), data para verificar de novo e anotações. O app avisa quando há candidaturas para verificar.
+- **Compartilhar:** com o app instalado no Android, a vaga pode ser enviada do navegador ou de outro app pelo botão Compartilhar.
+- **Cópia de segurança** em arquivo, para trocar de aparelho sem perder nada.
+- **Funciona sem internet** depois da primeira abertura.
+
+<br clear="right">
+
+<img src="docs/app-celular-telas.png" alt="Telas do app: entrada com vários currículos, dados da vaga e candidatura, lista de vagas com lembrete" width="820">
+
+### IA opcional
+
+Nos Ajustes, a pessoa pode colar uma chave gratuita do Google Gemini. Com ela, a IA encontra requisitos que não estão no catálogo, sugere ajustes no currículo e escreve um resumo para a vaga.
+
+- A chave fica só no aparelho e não entra na cópia de segurança.
+- Antes do envio, o app tira e-mail, telefone, CPF e links do texto.
+- A resposta precisa vir no formato JSON esperado; fora dele, é descartada e vale o resultado por regras.
+- Um requisito só conta como atendido se o trecho que a IA citou existir de fato no currículo.
 
 ## Sumário
 
@@ -31,7 +65,7 @@ Quem procura emprego lê dezenas de vagas e precisa decidir rápido onde vale se
 ## Como resolve
 
 1. **Separa a vaga em seções** pelos títulos, em português ou inglês ("Requisitos", "Responsabilidades", "Diferenciais", "Minimum Qualifications", "Benefícios"...). Requisitos e responsabilidades viram obrigatórios, diferenciais viram desejáveis, e a apresentação da empresa e os benefícios são ignorados.
-2. **Reconhece as competências** com um catálogo de 33 itens em 6 áreas, cada um com as formas de escrita mais comuns, ignorando acentos e maiúsculas.
+2. **Reconhece as competências** com um catálogo de 45 itens em 6 áreas, cada um com as formas de escrita mais comuns, ignorando acentos e maiúsculas.
 3. **Compara com o currículo** e calcula a cobertura dos obrigatórios e dos diferenciais.
 4. **Classifica a aderência**: alta (80% ou mais dos obrigatórios), média (50% a 79%) ou baixa.
 5. **Monta um plano de estudo** com uma sugestão prática para cada competência que falta, primeiro as obrigatórias.
@@ -39,9 +73,9 @@ Quem procura emprego lê dezenas de vagas e precisa decidir rápido onde vale se
 Exemplo com os arquivos fictícios de [`exemplos/`](exemplos):
 
 ```
-Aderência média: 57% dos requisitos obrigatórios (classificação por regras)
+Aderência média: 50% dos requisitos obrigatórios (classificação por regras)
 Obrigatórios que você tem: Python, SQL, pandas, Power BI
-Obrigatórios que faltam:   Estatística, Storytelling com dados, Comunicação
+Obrigatórios que faltam:   Estatística, Storytelling com dados, Comunicação, Indicadores de negócio
 Diferenciais que você tem: Git
 Diferenciais que faltam:   Nuvem, Inglês
 ```
@@ -51,24 +85,34 @@ Diferenciais que faltam:   Nuvem, Inglês
 | Tecnologia | Uso |
 |---|---|
 | Python | Extração, comparação e regras |
-| Streamlit | Interface web |
+| Streamlit | Interface web em Python |
+| JavaScript, HTML e CSS | Aplicativo para celular (PWA), sem servidor |
+| Google Gemini (opcional) | Requisitos fora do catálogo, dicas e resumo, com a chave da própria pessoa |
+| pdf.js | Leitura do PDF no aparelho |
 | pypdf | Leitura do currículo em PDF |
 | API compatível com OpenAI | Classificação opcional dos requisitos por IA |
-| pytest e GitHub Actions | Testes a cada envio |
+| pytest, node:test e GitHub Actions | Testes a cada envio |
 
 ## Estrutura do projeto
 
 ```
 comparador-vaga-curriculo/
 ├── comparador/
-│   ├── habilidades.py    # Catálogo de competências, padrões de escrita e sugestões de estudo
+│   ├── catalogo.json     # Competências, padrões de escrita, sugestão de estudo e exemplo de frase
+│   ├── habilidades.py    # Carrega o catálogo
 │   ├── analise.py        # Separação da vaga em seções, extração e comparação
 │   ├── llm.py            # Classificação por IA com validação e regras de reserva
 │   └── __main__.py       # Uso pelo terminal
-├── app.py                # Interface web
+├── app.py                # Interface web em Python
+├── web/                  # Aplicativo para celular
+│   ├── motor.js          # Mesma lógica de analise.py, dados da vaga e resumo
+│   ├── ia.js             # IA opcional com validação da resposta
+│   ├── app.js            # Tela, leitura de PDF, histórico
+│   ├── sw.js             # Funcionamento sem internet
+│   └── testes/           # Testes do motor, comparando com a versão em Python
 ├── exemplos/             # Vaga e currículo fictícios
 ├── testes/               # Testes automatizados
-└── docs/tela.png
+└── docs/
 ```
 
 ## Instalação e execução
@@ -90,6 +134,15 @@ Terminal:
 ```bash
 python -m comparador exemplos/vaga_analista_dados.txt exemplos/curriculo_exemplo.txt
 ```
+
+Aplicativo para celular, no computador:
+
+```bash
+cd web
+python -m http.server 8000
+```
+
+e abra http://localhost:8000.
 
 ## Regras de classificação
 
@@ -122,14 +175,19 @@ A tela sempre informa se a classificação veio da IA ou das regras.
 | Regras como padrão e IA como opção | Funciona sem custo e sem internet; a IA melhora casos com texto ambíguo |
 | Comparação sem acentos e em minúsculas | "Estatística" e "estatistica" contam como a mesma competência |
 | Sugestão de estudo junto da lacuna | A saída responde "o que faço agora?", não só dá uma nota |
+| Um catálogo em JSON para Python e JavaScript | As duas versões dão o mesmo resultado; um teste falha se os dois arquivos ficarem diferentes |
+| Análise no aparelho, sem servidor | Currículo tem dados pessoais; nada sai do celular, e o app é publicado de graça |
 
 ## Testes automatizados
 
 ```bash
 python -m pytest
+node --test web/testes/*.test.mjs
 ```
 
-Os 14 testes cobrem: variações de escrita, Java x JavaScript, separação das seções da vaga, requisitos da vaga de exemplo, vaga sem títulos, vaga que começa apresentando a empresa, vaga em inglês, títulos desconhecidos, vaga sem competências conhecidas, cobertura e plano de estudo, validação da resposta da IA (formato certo, nomes inventados e formato errado) e uso das regras quando a IA falha.
+Os 14 testes em Python cobrem: variações de escrita, Java x JavaScript, separação das seções da vaga, requisitos da vaga de exemplo, vaga sem títulos, vaga que começa apresentando a empresa, vaga em inglês, títulos desconhecidos, vaga sem competências conhecidas, cobertura e plano de estudo, validação da resposta da IA (formato certo, nomes inventados e formato errado) e uso das regras quando a IA falha.
+
+Os 16 testes do aplicativo conferem que o motor em JavaScript dá o mesmo resultado que o Python na vaga de exemplo, a evidência do currículo, o plano com exemplo de frase, vagas em português e inglês, vaga sem competências conhecidas, o catálogo igual nas duas versões, a leitura de modalidade, nível, salário e carga horária, a comparação com o salário de referência, o resumo sem competências que o currículo não mostra, a remoção de contatos antes da IA e a recusa de trechos que a IA inventou.
 
 ## Limitações
 
@@ -137,6 +195,8 @@ Os 14 testes cobrem: variações de escrita, Java x JavaScript, separação das 
 - Não avalia nível (júnior, pleno) nem anos de experiência.
 - Ter a palavra no currículo não significa domínio: o resultado é um ponto de partida, não um veredito.
 - PDFs escaneados como imagem não têm texto para extrair.
+- A leitura de salário e modalidade depende de como a vaga foi escrita; o app avisa quando o texto se contradiz, mas vale conferir na plataforma.
+- O exemplo de frase é um modelo: só deve ir para o currículo o que a pessoa realmente fez.
 
 ## Licença
 
