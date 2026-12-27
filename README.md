@@ -2,7 +2,7 @@
 
 **Mostra quais requisitos de uma vaga o currículo cobre, o que falta e o que estudar**
 
-`Python 3.12` · `Streamlit` · `JavaScript (PWA)` · `LLM opcional com validação` · `50 testes automatizados`
+`Python 3.12` · `Streamlit` · `JavaScript (PWA)` · `LLM opcional com validação` · `49 testes automatizados`
 
 **Usar no celular:** [isabel828.github.io/comparador](https://isabel828.github.io/comparador/)
 
@@ -216,7 +216,7 @@ node --test web/testes/*.test.mjs
 
 Os 15 testes em Python cobrem: requisitos escritos na mesma linha do título ("Requisitos: SQL e Python"), variações de escrita, Java x JavaScript, separação das seções da vaga, requisitos da vaga de exemplo, vaga sem títulos, vaga que começa apresentando a empresa, vaga em inglês, títulos desconhecidos, vaga sem competências conhecidas, cobertura e plano de estudo, validação da resposta da IA (formato certo, nomes inventados e formato errado) e uso das regras quando a IA falha.
 
-Os 35 testes do aplicativo conferem que o motor em JavaScript dá o mesmo resultado que o Python na vaga de exemplo, a evidência do currículo, o plano com exemplo de frase, vagas em português e inglês, vaga sem competências conhecidas, o catálogo igual nas duas versões, a leitura de modalidade, nível, salário e carga horária, a comparação com o salário de referência, o resumo sem competências que o currículo não mostra, a remoção de contatos antes da IA, a recusa de trechos que a IA inventou, a mensagem e a carta sem competências que o currículo não tem, as perguntas de entrevista, a soma do painel do mercado, os links de busca por contrato e local, a leitura do tipo de contrato, a montagem do currículo ajustado, a identificação do sistema da vaga, a checagem para ATS, a semelhança entre vagas com o resumo reaproveitado a separação de várias vagas coladas juntas a leitura de cargo, empresa e data nas experiências para os modelos de PDF, as cores e limites do estilo, os títulos em inglês e a ordem das vagas do dia pelo currículo mais aderente.
+Os 34 testes do aplicativo conferem que o motor em JavaScript dá o mesmo resultado que o Python na vaga de exemplo, a evidência do currículo, o plano com exemplo de frase, vagas em português e inglês, vaga sem competências conhecidas, o catálogo igual nas duas versões, a leitura de modalidade, nível, salário e carga horária, a comparação com o salário de referência, o resumo sem competências que o currículo não mostra, a remoção de contatos antes da IA, a recusa de trechos que a IA inventou, a mensagem e a carta sem competências que o currículo não tem, as perguntas de entrevista, a soma do painel do mercado, os links de busca por contrato e local, a leitura do tipo de contrato, a montagem do currículo ajustado, a identificação do sistema da vaga, a checagem para ATS, a semelhança entre vagas com o resumo reaproveitado a separação de várias vagas coladas juntas a leitura de cargo, empresa e data nas experiências para os modelos de PDF, as cores e limites do estilo, os títulos em inglês e a ordem das vagas do dia pelo currículo mais aderente.
 
 ## Limitações
 
