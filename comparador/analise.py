@@ -50,17 +50,22 @@ def separar_vaga(texto: str) -> tuple[str, str]:
     obrigatoria, desejavel = [], []
     destino = obrigatoria
     for linha in normalizar(texto).splitlines():
-        if _eh_titulo(linha, TITULOS_DESEJAVEIS):
+        # "Requisitos: SQL e Python" na mesma linha: o título muda a seção e o resto vale como conteúdo.
+        titulo, _, resto = linha.partition(":")
+        resto = resto.strip() if _ else ""
+        cabeca = titulo if resto else linha
+        if _eh_titulo(cabeca, TITULOS_DESEJAVEIS):
             destino = desejavel
-            continue
-        if _eh_titulo(linha, TITULOS_OBRIGATORIOS):
+        elif _eh_titulo(cabeca, TITULOS_OBRIGATORIOS):
             destino = obrigatoria
-            continue
-        if _eh_titulo(linha, TITULOS_FIM) or _eh_titulo(linha, TITULOS_APRESENTACAO):
+        elif _eh_titulo(cabeca, TITULOS_FIM) or _eh_titulo(cabeca, TITULOS_APRESENTACAO):
             destino = None
+        else:
+            if destino is not None:
+                destino.append(linha)
             continue
-        if destino is not None:
-            destino.append(linha)
+        if resto and destino is not None:
+            destino.append(resto)
     return "\n".join(obrigatoria), "\n".join(desejavel)
 
 
