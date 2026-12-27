@@ -78,3 +78,25 @@ test("tipo de contrato da vaga", () => {
   assert.deepEqual(extrairDados("Programa Jovem Aprendiz").contratos, ["Jovem aprendiz"]);
   assert.deepEqual(extrairDados("Estágio em dados, 30 horas semanais").contratos, ["Estágio"]);
 });
+
+test("escolaridade pedida pela vaga", () => {
+  assert.deepEqual(extrairDados("Requisitos: ensino médio completo").escolaridade, ["Ensino médio"]);
+  assert.deepEqual(extrairDados("Curso técnico em enfermagem completo e COREN ativo").escolaridade, ["Técnico"]);
+  assert.deepEqual(extrairDados("Estar cursando a partir do 3º semestre de Administração").escolaridade, ["Superior em andamento"]);
+  assert.deepEqual(extrairDados("Superior completo em Contabilidade; desejável pós-graduação").escolaridade, ["Superior completo", "Especialização"]);
+  assert.deepEqual(extrairDados("Exige título de mestre ou doutor").escolaridade, ["Mestrado", "Doutorado"]);
+});
+
+test("tipo de oportunidade: concurso, seletivo, mestrado, bolsa e emprego", () => {
+  assert.equal(extrairDados("Prefeitura abre concurso público com 200 vagas. Edital publicado.").tipo, "Concurso público");
+  assert.equal(extrairDados("Processo Seletivo Simplificado para professores temporários").tipo, "Processo seletivo simplificado");
+  assert.equal(extrairDados("Programa de Pós-Graduação em Ciência da Computação abre seleção de mestrado").tipo, "Mestrado ou doutorado");
+  assert.equal(extrairDados("Bolsa de pesquisa DTI-C do CNPq").tipo, "Bolsa");
+  assert.equal(extrairDados("Programa Jovem Aprendiz 2027").tipo, "Jovem aprendiz");
+  assert.equal(extrairDados("Analista financeiro CLT").tipo, "Emprego");
+  assert.equal(extrairDados("Curso 100% online, aulas EAD").modalidade, "Remoto");
+});
+
+test("inscrição online não vira vaga remota", () => {
+  assert.equal(extrairDados("Vaga presencial em São Luís. Inscrições online até sexta.").modalidade, "Presencial");
+});

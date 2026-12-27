@@ -72,3 +72,15 @@ test("busca por tipo de contrato e localidade", () => {
   assert.deepEqual(free.slice(-2).map((l) => l.site), ["99Freelas", "Workana"]);
   assert.match(linksBusca("dados", { onde: "local", uf: "PI" })[2].url, /l=Piau%C3%AD$/);
 });
+
+test("busca de concursos, seletivos, mestrado e bolsas vai para editais", async () => {
+  const { linksBusca } = await import("../textos.js");
+  const c = linksBusca("administração", { contrato: "Concurso público", onde: "local", uf: "MA", escolaridade: "medio", ano: 2027 });
+  assert.deepEqual(c.map((l) => l.site), ["Google", "Google Notícias", "PCI Concursos"]);
+  assert.match(decodeURIComponent(c[0].url), /concurso público administração nível médio Maranhão inscrições abertas 2027/);
+  const m = linksBusca("ciência da computação", { contrato: "Mestrado ou doutorado", onde: "remoto", ano: 2027 });
+  assert.match(decodeURIComponent(m[1].url), /seleção mestrado ciência da computação online edital/);
+  assert.equal(m[2].site, "Editais em PDF");
+  const e = linksBusca("dados", { contrato: "Estágio", escolaridade: "tecnico" });
+  assert.match(decodeURIComponent(e[0].url), /dados nível técnico estágio/);
+});
