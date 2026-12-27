@@ -43,10 +43,10 @@ test("painel do mercado soma as vagas e prioriza o que mais falta", () => {
 });
 
 test("links de busca já preenchidos", () => {
-  const l = linksBusca("analista de dados", { remoto: true });
+  const l = linksBusca("analista de dados", { onde: "remoto" });
   assert.equal(l[0].url, "https://portal.gupy.io/job-search/term=analista%20de%20dados");
   assert.match(l[1].url, /f_WT=2/);
-  assert.match(linksBusca("dados", { local: "São Luís" })[2].url, /l=S%C3%A3o%20Lu%C3%ADs/);
+  assert.match(linksBusca("dados", { onde: "local", uf: "MA", cidade: "São Luís" })[2].url, /l=S%C3%A3o%20Lu%C3%ADs%2C%20MA/);
 });
 
 test("currículo ajustado: resumo novo, competências da vaga primeiro, resto igual", () => {
@@ -58,4 +58,17 @@ test("currículo ajustado: resumo novo, competências da vaga primeiro, resto ig
   assert.deepEqual(a.secoes.map((x) => x.titulo), ["Resumo profissional", "Competências", "Experiência", "Projetos"]);
   assert.ok(a.secoes[1].linhas[0].startsWith("Python · SQL · pandas · Power BI · Git"));
   assert.deepEqual(a.secoes[2].linhas, s.secoes[1].linhas);
+});
+
+test("busca por tipo de contrato e localidade", () => {
+  const est = linksBusca("dados", { onde: "local", uf: "MA", cidade: "São Luís", contrato: "Estágio" });
+  assert.equal(est[0].url, "https://portal.gupy.io/job-search/term=dados%20est%C3%A1gio%20S%C3%A3o%20Lu%C3%ADs");
+  assert.match(est[1].url, /location=S%C3%A3o%20Lu%C3%ADs%2C%20MA&f_JT=I$/);
+  assert.ok(est.some((l) => l.site === "CIEE"));
+  const br = linksBusca("analista de dados", { onde: "brasil", contrato: "CLT" });
+  assert.match(br[1].url, /location=Brasil&f_JT=F$/);
+  assert.match(br[3].url, /analista%20de%20dados%20CLT%20Brasil/);
+  const free = linksBusca("power bi", { contrato: "Freelance" });
+  assert.deepEqual(free.slice(-2).map((l) => l.site), ["99Freelas", "Workana"]);
+  assert.match(linksBusca("dados", { onde: "local", uf: "PI" })[2].url, /l=Piau%C3%AD$/);
 });

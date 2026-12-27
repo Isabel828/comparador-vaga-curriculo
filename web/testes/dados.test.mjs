@@ -71,3 +71,10 @@ test("resposta da IA: trecho inventado não conta como atendido", () => {
   assert.equal(validarRespostaIA("isso não é json", cv), null);
   assert.equal(validarRespostaIA("```json\n{\"resumo\":\"ok\"}\n```", cv).resumo, "ok");
 });
+
+test("tipo de contrato da vaga", () => {
+  assert.deepEqual(extrairDados("Contratação: CLT\nBenefícios").contratos, ["CLT"]);
+  assert.deepEqual(extrairDados("Vaga PJ ou freelancer por projeto").contratos, ["PJ", "Freelance"]);
+  assert.deepEqual(extrairDados("Programa Jovem Aprendiz").contratos, ["Jovem aprendiz"]);
+  assert.deepEqual(extrairDados("Estágio em dados, 30 horas semanais").contratos, ["Estágio"]);
+});
