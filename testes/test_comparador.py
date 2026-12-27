@@ -116,3 +116,10 @@ def test_vaga_sem_competencias_conhecidas_nao_da_100():
     assert r.sem_requisitos
     assert r.cobertura_obrigatoria is None
     assert r.nivel == "Sem requisitos reconhecidos"
+
+
+def test_titulo_e_requisitos_na_mesma_linha():
+    texto = "Desenvolvedor Java\nRequisitos: Java, Docker e Kubernetes\nDiferenciais: Git"
+    r = requisitos_por_regras(texto)
+    assert r.obrigatorios == {"Java", "Docker", "Kubernetes"}
+    assert r.desejaveis == {"Git"}

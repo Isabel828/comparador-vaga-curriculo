@@ -47,3 +47,19 @@ test("separa várias vagas coladas juntas", () => {
   const texto = "Analista de Dados\nRequisitos: SQL e Python e Power BI\n---\nCientista de Dados\nRequisitos: Python e machine learning\n===\ncurta";
   assert.equal(separarVagas(texto).length, 2);
 });
+
+test("vagas do dia ordenadas pelo currículo mais aderente", async () => {
+  const { ranquearVagas } = await import("../ats.js");
+  const vagas = [
+    { id: "a", titulo: "Desenvolvedor Java", descricao: "Requisitos: Java, Docker e Kubernetes", link: "https://x/a" },
+    { id: "b", titulo: "Analista de Dados", descricao: "Requisitos: SQL, Python e Power BI", link: "https://x/b" },
+    { id: "c", titulo: "Escondida", descricao: "Requisitos: SQL", link: "https://x/c" },
+  ];
+  const cvs = [{ id: "cv1", nome: "Dados", texto: cv }, { id: "cv2", nome: "Java", texto: "Experiência com Java e Docker." }];
+  const r = ranquearVagas(vagas, cvs, comp, { ocultas: ["c"], jaComparadas: ["https://x/a"] });
+  assert.deepEqual(r.map((v) => v.id), ["b", "a"]);
+  assert.equal(r[0].cvNome, "Dados");
+  assert.equal(r[0].nota, 100);
+  assert.equal(r[1].cvNome, "Java");
+  assert.equal(r[1].comparada, true);
+});
