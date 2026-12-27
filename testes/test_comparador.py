@@ -123,3 +123,14 @@ def test_titulo_e_requisitos_na_mesma_linha():
     r = requisitos_por_regras(texto)
     assert r.obrigatorios == {"Java", "Docker", "Kubernetes"}
     assert r.desejaveis == {"Git"}
+
+
+def test_vagas_de_outras_areas():
+    enfermagem = "Técnico de Enfermagem\nRequisitos\n- Curso técnico em enfermagem\n- COREN ativo\n- Biossegurança e prontuário eletrônico"
+    assert requisitos_por_regras(enfermagem).obrigatorios == {"Enfermagem", "Registro em conselho profissional", "Biossegurança", "Prontuário eletrônico"}
+    adm = "Assistente Administrativo\nRequisitos: contas a pagar e a receber, emissão de notas fiscais e Excel\nDiferenciais: TOTVS"
+    r = requisitos_por_regras(adm)
+    assert {"Rotinas administrativas", "Contas a pagar e a receber", "Notas fiscais", "Excel"} <= r.obrigatorios
+    assert r.desejaveis == {"ERP (SAP, TOTVS)"}
+    mestrado = "Seleção de Mestrado\nRequisitos: pré-projeto de pesquisa, currículo Lattes e proficiência em inglês"
+    assert requisitos_por_regras(mestrado).obrigatorios == {"Projeto de pesquisa", "Currículo Lattes", "Inglês"}
