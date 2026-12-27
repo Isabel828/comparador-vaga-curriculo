@@ -28,7 +28,9 @@ def test_separa_requisitos_e_diferenciais():
 
 def test_requisitos_da_vaga_exemplo():
     r = requisitos_por_regras(VAGA)
-    assert r.obrigatorios == {"SQL", "Python", "pandas", "Power BI", "Estatística", "Comunicação"}
+    # "Apresentar resultados" vem das responsabilidades
+    assert r.obrigatorios == {"SQL", "Python", "pandas", "Power BI", "Estatística", "Comunicação",
+                              "Storytelling com dados"}
     assert r.desejaveis == {"Nuvem", "Inglês", "Git"}
 
 
@@ -40,10 +42,11 @@ def test_vaga_sem_titulos_vale_tudo_como_obrigatorio():
 
 def test_comparacao_e_plano_de_estudo():
     r = comparar(requisitos_por_regras(VAGA), CURRICULO)
-    assert r.obrigatorios_faltando == ["Estatística", "Comunicação"]
-    assert r.cobertura_obrigatoria == 66.7
+    assert r.obrigatorios_faltando == ["Estatística", "Storytelling com dados", "Comunicação"]
+    assert r.cobertura_obrigatoria == 57.1
     assert r.nivel == "Aderência média"
-    assert [nome for nome, _ in r.plano_de_estudo()] == ["Estatística", "Comunicação", "Nuvem", "Inglês"]
+    assert [nome for nome, _ in r.plano_de_estudo()] == [
+        "Estatística", "Storytelling com dados", "Comunicação", "Nuvem", "Inglês"]
     assert "Machine learning" in r.outras_do_curriculo
 
 
@@ -74,3 +77,43 @@ def test_usa_ia_quando_a_resposta_e_valida():
     requisitos, origem = extrair_requisitos(VAGA, chamar=lambda _: resposta)
     assert origem == "IA"
     assert requisitos.obrigatorios == {"SQL", "Python"}
+
+
+def test_vaga_que_comeca_falando_da_empresa():
+    vaga = """Sobre a empresa
+Somos uma fintech com mais de 10 anos de mercado.
+
+Requisitos e qualificações
+- Experiência com SQL e Power BI
+
+Informações adicionais
+- Vale-refeição"""
+    r = requisitos_por_regras(vaga)
+    assert r.obrigatorios == {"SQL", "Power BI"}
+
+
+def test_vaga_em_ingles():
+    vaga = """About the team
+We build data products.
+
+Minimum Qualifications
+- Proficiency in SQL and Python
+
+Preferred Qualifications
+- Experience with Tableau"""
+    r = requisitos_por_regras(vaga)
+    assert r.obrigatorios == {"SQL", "Python"}
+    assert r.desejaveis == {"Tableau"}
+
+
+def test_vaga_com_titulos_desconhecidos_usa_o_texto_todo():
+    vaga = """Sobre nós
+Buscamos alguém com Python e Excel para o time."""
+    assert requisitos_por_regras(vaga).obrigatorios == {"Python", "Excel"}
+
+
+def test_vaga_sem_competencias_conhecidas_nao_da_100():
+    r = comparar(requisitos_por_regras("Vaga para atendente com boa simpatia."), CURRICULO)
+    assert r.sem_requisitos
+    assert r.cobertura_obrigatoria is None
+    assert r.nivel == "Sem requisitos reconhecidos"

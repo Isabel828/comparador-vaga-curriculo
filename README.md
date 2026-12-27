@@ -2,7 +2,7 @@
 
 **Mostra quais requisitos de uma vaga o currículo cobre, o que falta e o que estudar**
 
-`Python 3.12` · `Streamlit` · `LLM opcional com validação` · `10 testes automatizados`
+`Python 3.12` · `Streamlit` · `LLM opcional com validação` · `14 testes automatizados`
 
 Quem procura emprego lê dezenas de vagas e precisa decidir rápido onde vale se candidatar e o que estudar. A aplicação recebe a descrição da vaga e o currículo (texto ou PDF), separa os requisitos obrigatórios dos diferenciais, compara com as competências do currículo e mostra a cobertura, as lacunas e uma sugestão de estudo para cada uma.
 
@@ -30,7 +30,7 @@ Quem procura emprego lê dezenas de vagas e precisa decidir rápido onde vale se
 
 ## Como resolve
 
-1. **Separa a vaga em seções** pelos títulos ("Requisitos", "Diferenciais", "Benefícios"...). Requisitos viram obrigatórios, diferenciais viram desejáveis e benefícios são ignorados.
+1. **Separa a vaga em seções** pelos títulos, em português ou inglês ("Requisitos", "Responsabilidades", "Diferenciais", "Minimum Qualifications", "Benefícios"...). Requisitos e responsabilidades viram obrigatórios, diferenciais viram desejáveis, e a apresentação da empresa e os benefícios são ignorados.
 2. **Reconhece as competências** com um catálogo de 33 itens em 6 áreas, cada um com as formas de escrita mais comuns, ignorando acentos e maiúsculas.
 3. **Compara com o currículo** e calcula a cobertura dos obrigatórios e dos diferenciais.
 4. **Classifica a aderência**: alta (80% ou mais dos obrigatórios), média (50% a 79%) ou baixa.
@@ -39,9 +39,9 @@ Quem procura emprego lê dezenas de vagas e precisa decidir rápido onde vale se
 Exemplo com os arquivos fictícios de [`exemplos/`](exemplos):
 
 ```
-Aderência média: 67% dos requisitos obrigatórios (classificação por regras)
+Aderência média: 57% dos requisitos obrigatórios (classificação por regras)
 Obrigatórios que você tem: Python, SQL, pandas, Power BI
-Obrigatórios que faltam:   Estatística, Comunicação
+Obrigatórios que faltam:   Estatística, Storytelling com dados, Comunicação
 Diferenciais que você tem: Git
 Diferenciais que faltam:   Nuvem, Inglês
 ```
@@ -96,11 +96,13 @@ python -m comparador exemplos/vaga_analista_dados.txt exemplos/curriculo_exemplo
 | Situação | Tratamento |
 |---|---|
 | Texto antes de qualquer título | Obrigatório |
-| Seções "Requisitos", "Obrigatórios", "Qualificações", "O que buscamos" | Obrigatório |
-| Seções "Diferenciais", "Desejável", "Será um diferencial", "Nice to have" | Desejável |
-| Seções "Benefícios", "Remuneração", "Sobre a empresa", "Etapas do processo" | Ignoradas |
+| Seções "Requisitos", "Qualificações", "Responsabilidades", "O que buscamos", "Requirements", "Minimum Qualifications" | Obrigatório |
+| Seções "Diferenciais", "Desejável", "Será um diferencial", "Nice to have", "Preferred Qualifications" | Desejável |
+| Seções "Sobre a empresa", "Sobre nós", "About us" | Ignoradas, sem encerrar a leitura da vaga |
+| Seções "Benefícios", "Remuneração", "Informações adicionais", "Etapas do processo" | Ignoradas |
 | Competência citada como obrigatória e também como diferencial | Conta só como obrigatória |
-| Vaga sem nenhum título | Todo o texto vale como obrigatório |
+| Vaga sem nenhum título, ou com títulos que não trouxeram competências | Todo o texto vale como obrigatório |
+| Nenhuma competência do catálogo na vaga | A tela avisa, em vez de mostrar uma cobertura de 100% |
 
 ## Uso de IA
 
@@ -127,7 +129,7 @@ A tela sempre informa se a classificação veio da IA ou das regras.
 python -m pytest
 ```
 
-Os 10 testes cobrem: variações de escrita, Java x JavaScript, separação das seções da vaga, requisitos da vaga de exemplo, vaga sem títulos, cobertura e plano de estudo, validação da resposta da IA (formato certo, nomes inventados e formato errado) e uso das regras quando a IA falha.
+Os 14 testes cobrem: variações de escrita, Java x JavaScript, separação das seções da vaga, requisitos da vaga de exemplo, vaga sem títulos, vaga que começa apresentando a empresa, vaga em inglês, títulos desconhecidos, vaga sem competências conhecidas, cobertura e plano de estudo, validação da resposta da IA (formato certo, nomes inventados e formato errado) e uso das regras quando a IA falha.
 
 ## Limitações
 

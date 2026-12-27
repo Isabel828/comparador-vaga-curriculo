@@ -61,9 +61,15 @@ if vaga.strip() and curriculo.strip():
     r = comparar(requisitos, curriculo)
 
     st.divider()
+    if r.sem_requisitos:
+        st.warning("Não encontrei na vaga nenhuma competência do catálogo. Confira se o texto colado inclui os "
+                   "requisitos; se incluir, a vaga usa termos que o comparador ainda não conhece.")
+        st.stop()
+    def pct(valor):
+        return "não pedidos" if valor is None else f"{valor:.0f}%"
     m1, m2, m3 = st.columns(3)
-    m1.metric("Requisitos obrigatórios cobertos", f"{r.cobertura_obrigatoria:.0f}%")
-    m2.metric("Diferenciais cobertos", f"{r.cobertura_desejavel:.0f}%")
+    m1.metric("Requisitos obrigatórios cobertos", pct(r.cobertura_obrigatoria))
+    m2.metric("Diferenciais cobertos", pct(r.cobertura_desejavel))
     m3.metric("Resultado", r.nivel)
     st.caption(f"Requisitos classificados por {origem}.")
 
