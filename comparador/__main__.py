@@ -14,7 +14,11 @@ def main() -> int:
     vaga, curriculo = (Path(a).read_text(encoding="utf-8") for a in sys.argv[1:])
     requisitos, origem = extrair_requisitos(vaga)
     r = comparar(requisitos, curriculo)
-    print(f"{r.nivel}: {r.cobertura_obrigatoria:.0f}% dos requisitos obrigatórios (classificação por {origem})")
+    if r.sem_requisitos:
+        print("Não encontrei na vaga nenhuma competência do catálogo.")
+        return 0
+    cobertura = "sem obrigatórios" if r.cobertura_obrigatoria is None else f"{r.cobertura_obrigatoria:.0f}%"
+    print(f"{r.nivel}: {cobertura} dos requisitos obrigatórios (classificação por {origem})")
     print(f"Obrigatórios que você tem: {', '.join(r.obrigatorios_atendidos) or '-'}")
     print(f"Obrigatórios que faltam:   {', '.join(r.obrigatorios_faltando) or '-'}")
     print(f"Diferenciais que você tem: {', '.join(r.desejaveis_atendidos) or '-'}")

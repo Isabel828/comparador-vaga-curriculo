@@ -10,10 +10,20 @@ from comparador.habilidades import CATALOGO, POR_NOME
 TITULOS_DESEJAVEIS = (
     r"diferenciais?", r"desejaveis?", r"desejavel", r"sera um diferencial", r"seria um diferencial",
     r"nice to have", r"plus", r"bonus", r"conhecimentos? adicionais",
+    r"preferred qualifications?", r"preferred", r"good to have",
 )
 # Títulos que voltam a parte obrigatória ou encerram a lista de requisitos.
-TITULOS_OBRIGATORIOS = (r"requisitos?", r"obrigatorios?", r"exigencias", r"o que buscamos", r"qualificacoes")
-TITULOS_FIM = (r"beneficios", r"o que oferecemos", r"remuneracao", r"sobre (?:a|o|nos)", r"etapas do processo")
+TITULOS_OBRIGATORIOS = (
+    r"requisitos?", r"obrigatorios?", r"exigencias", r"o que buscamos", r"qualificacoes",
+    r"o que voce precisa ter", r"o que esperamos", r"requirements?", r"qualifications?",
+    r"minimum qualifications?", r"what you(?:'ll)? need", r"responsabilidades", r"atribuicoes", r"responsibilities",
+)
+TITULOS_FIM = (
+    r"beneficios", r"o que oferecemos", r"remuneracao", r"etapas do processo", r"benefits",
+    r"informacoes adicionais", r"local de trabalho", r"jornada",
+)
+# Títulos de apresentação da empresa: o texto deles não é requisito, mas não encerra a vaga.
+TITULOS_APRESENTACAO = (r"sobre (?:a|o|nos)(?: .*)?", r"about (?:us|the team|the company)", r"quem somos")
 
 
 def normalizar(texto: str) -> str:
@@ -46,7 +56,7 @@ def separar_vaga(texto: str) -> tuple[str, str]:
         if _eh_titulo(linha, TITULOS_OBRIGATORIOS):
             destino = obrigatoria
             continue
-        if _eh_titulo(linha, TITULOS_FIM):
+        if _eh_titulo(linha, TITULOS_FIM) or _eh_titulo(linha, TITULOS_APRESENTACAO):
             destino = None
             continue
         if destino is not None:
@@ -64,6 +74,9 @@ def requisitos_por_regras(texto_vaga: str) -> Requisitos:
     parte_obrigatoria, parte_desejavel = separar_vaga(texto_vaga)
     obrigatorios = encontrar(parte_obrigatoria)
     desejaveis = encontrar(parte_desejavel) - obrigatorios
+    if not obrigatorios and not desejaveis:
+        # nenhuma seção reconhecida trouxe competências: usa o texto todo como obrigatório
+        obrigatorios = encontrar(texto_vaga)
     return Requisitos(obrigatorios, desejaveis)
 
 
@@ -78,7 +91,16 @@ class Resultado:
     cobertura_desejavel: float
 
     @property
+    def sem_requisitos(self) -> bool:
+        return not (self.obrigatorios_atendidos or self.obrigatorios_faltando
+                    or self.desejaveis_atendidos or self.desejaveis_faltando)
+
+    @property
     def nivel(self) -> str:
+        if self.sem_requisitos:
+            return "Sem requisitos reconhecidos"
+        if self.cobertura_obrigatoria is None:
+            return "Vaga só com diferenciais"
         if self.cobertura_obrigatoria >= 80:
             return "Alta aderência"
         if self.cobertura_obrigatoria >= 50:
@@ -96,8 +118,9 @@ def _ordenar(nomes: set[str]) -> list[str]:
     return sorted(nomes, key=lambda n: ordem.get(n, len(ordem)))
 
 
-def _cobertura(atendidos: set[str], total: set[str]) -> float:
-    return round(100 * len(atendidos) / len(total), 1) if total else 100.0
+def _cobertura(atendidos: set[str], total: set[str]) -> float | None:
+    """Percentual coberto, ou None quando a vaga não pede nada naquela parte."""
+    return round(100 * len(atendidos) / len(total), 1) if total else None
 
 
 def comparar(requisitos: Requisitos, texto_curriculo: str) -> Resultado:
