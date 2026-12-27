@@ -2,7 +2,7 @@
 
 **Mostra quais requisitos de uma vaga o currículo cobre, o que falta e o que estudar**
 
-`Python 3.12` · `Streamlit` · `JavaScript (PWA)` · `LLM opcional com validação` · `45 testes automatizados`
+`Python 3.12` · `Streamlit` · `JavaScript (PWA)` · `LLM opcional com validação` · `47 testes automatizados`
 
 **Usar no celular:** [isabel828.github.io/comparador](https://isabel828.github.io/comparador/)
 
@@ -16,13 +16,17 @@ Quem procura emprego lê dezenas de vagas e precisa decidir rápido onde vale se
 
 - **Identifica o sistema de recrutamento (ATS) da vaga** pelo link ou pelo texto (Gupy, LinkedIn, Sólides, Pandapé, InfoJobs, Vagas.com, Catho, Workday, Greenhouse, Lever, SuccessFactors, Taleo e outros) e dá dicas para aquele sistema.
 - **Checa o currículo para ATS** e dá uma nota de 0 a 100, com o que ajustar: texto legível, e-mail e telefone, links, resumo, títulos das seções, datas, resultados com números, tamanho, formatação simples e palavras-chave da vaga.
-- **5 modelos de currículo** (Executivo, Elegante, Moderno, Minimalista e ATS simples), com fontes Lato e Crimson Text, datas alinhadas à direita e competências da vaga em destaque. Todos têm texto selecionável, e cada um mostra o nível de leitura por ATS. O modelo escolhido fica salvo.
+- **6 modelos de currículo** (Executivo, Lateral clara, Elegante, Moderno, Minimalista e ATS simples), com fontes Lato e Crimson Text, datas alinhadas à direita e competências da vaga em destaque. Todos têm texto selecionável, e cada um mostra o nível de leitura por ATS.
+- **Estilo livre:** qualquer cor de destaque (7 prontas e seletor de cor), fonte, tamanho do texto, espaço entre seções e linhas, margem, alinhamento justificado, títulos em inglês e foto opcional, com prévia da página antes de baixar.
+- **Quadro de candidaturas** em colunas (Salva, Me candidatei, Entrevista, Proposta, Aprovada, Recusada), com os documentos já prontos de cada vaga (currículo, carta, mensagem).
 - **Vagas semelhantes:** agrupa as vagas parecidas pelos requisitos e pelo título, e reaproveita o resumo já ajustado numa delas, para não refazer o currículo a cada vaga.
 - **Candidatar agora:** num toque, baixa o currículo ajustado no modelo escolhido, abre a vaga e marca a candidatura.
 - **Vagas compatíveis:** ordena pela aderência, filtra as compatíveis (70% ou mais dos obrigatórios) e aceita várias vagas coladas de uma vez, separadas por `---`.
 - **Sem limite de vagas salvas.**
 
-<img src="docs/modelos-curriculo.png" alt="Os cinco modelos de currículo: Executivo, Elegante, Moderno, Minimalista e ATS simples" width="820">
+<img src="docs/modelos-curriculo.png" alt="Os seis modelos de currículo com cores, fontes e foto diferentes" width="820">
+
+<img src="docs/estilo-e-quadro.png" alt="Painel de estilo, prévia do PDF e quadro de candidaturas" width="820">
 
 <img src="docs/modelos-e-ats.png" alt="Os quatro modelos de currículo gerados pelo app e a checagem do currículo para o sistema Gupy" width="820">
 
@@ -127,7 +131,7 @@ comparador-vaga-curriculo/
 ├── web/                  # Aplicativo para celular
 │   ├── motor.js          # Mesma lógica de analise.py, dados da vaga e resumo
 │   ├── ia.js             # IA opcional com validação da resposta
-│   ├── pdf.js            # Os 5 modelos de currículo em PDF
+│   ├── pdf.js            # Os 6 modelos de currículo em PDF e o estilo escolhido
 │   ├── fontes/           # Lato e Crimson Text (licença OFL), só com os caracteres usados
 │   ├── ats.js            # Sistema da vaga, checagem do currículo, vagas semelhantes
 │   ├── textos.js         # Mensagem, carta, entrevista, painel do mercado, busca e currículo ajustado
@@ -211,7 +215,7 @@ node --test web/testes/*.test.mjs
 
 Os 14 testes em Python cobrem: variações de escrita, Java x JavaScript, separação das seções da vaga, requisitos da vaga de exemplo, vaga sem títulos, vaga que começa apresentando a empresa, vaga em inglês, títulos desconhecidos, vaga sem competências conhecidas, cobertura e plano de estudo, validação da resposta da IA (formato certo, nomes inventados e formato errado) e uso das regras quando a IA falha.
 
-Os 31 testes do aplicativo conferem que o motor em JavaScript dá o mesmo resultado que o Python na vaga de exemplo, a evidência do currículo, o plano com exemplo de frase, vagas em português e inglês, vaga sem competências conhecidas, o catálogo igual nas duas versões, a leitura de modalidade, nível, salário e carga horária, a comparação com o salário de referência, o resumo sem competências que o currículo não mostra, a remoção de contatos antes da IA, a recusa de trechos que a IA inventou, a mensagem e a carta sem competências que o currículo não tem, as perguntas de entrevista, a soma do painel do mercado, os links de busca por contrato e local, a leitura do tipo de contrato, a montagem do currículo ajustado, a identificação do sistema da vaga, a checagem para ATS, a semelhança entre vagas com o resumo reaproveitado a separação de várias vagas coladas juntas e a leitura de cargo, empresa e data nas experiências para os modelos de PDF.
+Os 33 testes do aplicativo conferem que o motor em JavaScript dá o mesmo resultado que o Python na vaga de exemplo, a evidência do currículo, o plano com exemplo de frase, vagas em português e inglês, vaga sem competências conhecidas, o catálogo igual nas duas versões, a leitura de modalidade, nível, salário e carga horária, a comparação com o salário de referência, o resumo sem competências que o currículo não mostra, a remoção de contatos antes da IA, a recusa de trechos que a IA inventou, a mensagem e a carta sem competências que o currículo não tem, as perguntas de entrevista, a soma do painel do mercado, os links de busca por contrato e local, a leitura do tipo de contrato, a montagem do currículo ajustado, a identificação do sistema da vaga, a checagem para ATS, a semelhança entre vagas com o resumo reaproveitado a separação de várias vagas coladas juntas a leitura de cargo, empresa e data nas experiências para os modelos de PDF, as cores e limites do estilo e os títulos em inglês.
 
 ## Limitações
 
