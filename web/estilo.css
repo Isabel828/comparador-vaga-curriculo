@@ -444,3 +444,27 @@ textarea:focus, button:focus-visible, .botao-arquivo:focus-within {
 .gravando { background: var(--vermelho) !important; color: #fff !important; border-color: var(--vermelho) !important; }
 .faixa-vagas { background: var(--petroleo); margin-top: 8px; }
 .prazo-dia { font-size: .8rem; font-weight: 700; color: var(--vermelho); margin-top: 2px; }
+
+/* ---------- formulário, mensagens, revisão e simulado ---------- */
+.faixa-salarial { background: var(--verde-claro); color: var(--verde); border-radius: 10px; padding: 10px 12px; font-size: .86rem; margin-top: 10px; }
+.faixa-salarial span { color: var(--texto); }
+#mensagens-candidatura .link, .copiar-msg { margin-top: 6px; font-size: .84rem; }
+.proximo { display: grid; }
+.proximo .copiar-msg { justify-self: end; }
+#revisar-cv { margin-top: 8px; }
+.revisao li { display: grid; gap: 2px; }
+.trecho-cv { font-size: .8rem; color: var(--texto-2); font-style: italic; }
+.selo-ok { color: var(--verde); font-weight: 600; font-size: .88rem; }
+#revisao-cv .checklist { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 10px; font-size: .86rem; }
+#revisao-cv .checklist li { padding-left: 22px; position: relative; }
+#revisao-cv .checklist li::before { position: absolute; left: 0; font-weight: 700; }
+.simulado { position: fixed; inset: 0; background: rgba(10, 25, 33, .72); display: grid; place-items: center; z-index: 50; padding: 16px; }
+.simulado-caixa { background: var(--cartao); color: var(--texto); border-radius: 16px; padding: 20px; width: min(560px, 100%); max-height: 92vh; overflow: auto; display: grid; gap: 12px; }
+.simulado-caixa h2 { margin: 0; }
+.simulado-caixa textarea { width: 100%; }
+.simulado .checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; font-size: .88rem; }
+.simulado .checklist li { padding-left: 22px; position: relative; }
+.simulado .checklist li::before { position: absolute; left: 0; font-weight: 700; }
+.pergunta-simulado { font-size: 1.15rem; line-height: 1.35; }
+.cronometro { font-size: 2.2rem; font-weight: 800; color: var(--petroleo); font-variant-numeric: tabular-nums; }
+.cronometro.acabando { color: var(--vermelho); }

@@ -62,6 +62,8 @@
         </label>
         <p class="dica" id="estado-arquivo">Envie o PDF ou cole o texto. Você pode salvar uma versão para cada área.</p>
         <textarea id="curriculo" rows="8" placeholder="Cole aqui o texto do seu currículo"></textarea>
+        <button class="link" id="revisar-cv">Revisar o texto do currículo</button>
+        <div id="revisao-cv"></div>
       </div>
 
       <details class="cartao recolhivel" id="cartao-frases">
@@ -157,6 +159,7 @@
           </label>
         </div>
         <button class="link" id="agenda-vaga">Adicionar estas datas à agenda</button>
+        <div id="mensagens-candidatura"></div>
         <label class="campo">Anotações
           <textarea id="notas" rows="3" placeholder="Ex.: entrevista dia 10 às 14h, falar com Ana do RH"></textarea>
         </label>
@@ -169,7 +172,8 @@
           <button class="ferramenta" data-ferramenta="pdf"><strong>Currículo em PDF</strong><span>ajustado para a vaga</span></button>
           <button class="ferramenta" data-ferramenta="mensagem"><strong>Mensagem</strong><span>para o recrutador</span></button>
           <button class="ferramenta" data-ferramenta="carta"><strong>Carta</strong><span>de apresentação</span></button>
-          <button class="ferramenta" data-ferramenta="entrevista"><strong>Entrevista</strong><span>treinar respostas</span></button>
+          <button class="ferramenta" data-ferramenta="formulario"><strong>Formulário</strong><span>respostas e pretensão</span></button>
+          <button class="ferramenta" data-ferramenta="entrevista"><strong>Entrevista</strong><span>treinar e simulado</span></button>
         </div>
         <div id="painel-ferramenta" class="painel-ferramenta" hidden></div>
       </div>
