@@ -87,3 +87,38 @@ test("InHire: inscrição pela vaga, sem conta de candidato", () => {
   assert.match(c.passo, /não precisa criar conta/);
   assert.match(c.passo, /WhatsApp/);
 });
+
+import { montarCurriculoDeCampos, retornosPendentes, textoParaPerfil } from "../candidatura.js";
+test("currículo montado por partes sai com títulos reconhecidos e passa na checagem de seções", () => {
+  const t = montarCurriculoDeCampos({
+    nome: "Joana Lima", cidade: "São Luís-MA", telefone: "(98) 98888-1111", email: "joana@email.com",
+    objetivo: "Técnica de enfermagem em busca do primeiro emprego.",
+    experiencias: [{ cargo: "Estágio em enfermagem", empresa: "Hospital Exemplo", inicio: "02/2025", fim: "12/2025", atividades: "aferi sinais vitais\n- fiz coleta de sangue" }, { cargo: "", empresa: "" }],
+    formacoes: [{ curso: "Técnico em Enfermagem", instituicao: "IEMA", conclusao: "2025" }],
+    cursos: "Primeiros socorros (20h)", competencias: "atendimento humanizado, sinais vitais; coleta de sangue", idiomas: "Português nativo",
+  });
+  assert.match(t, /^Joana Lima\nSão Luís-MA · \(98\) 98888-1111 · joana@email.com\n\nResumo profissional\n/);
+  assert.match(t, /Experiência profissional\nEstágio em enfermagem · Hospital Exemplo \(02\/2025 a 12\/2025\)\n- Aferi sinais vitais\n- Fiz coleta de sangue/);
+  assert.match(t, /Competências\natendimento humanizado · sinais vitais · coleta de sangue/);
+  const ats = verificarCurriculoATS(t);
+  assert.equal(ats.itens.find((i) => i.id === "secoes").ok, true);
+  assert.ok(comp.encontrar(t).has("Coleta de exames"));
+  assert.equal(montarCurriculoDeCampos({ nome: "Ana", experiencias: [{ cargo: "Vendedora", inicio: "2024" }] }), "Ana\n\nExperiência profissional\nVendedora (2024 a atual)");
+});
+
+test("pergunta do retorno: só candidaturas com 15 dias ou mais, sem resposta e sem pergunta recente", () => {
+  const hoje = new Date("2026-12-28T12:00:00");
+  const h = [
+    { id: 1, status: "candidatei", candidatouEm: "2026-12-10" },
+    { id: 2, status: "candidatei", candidatouEm: "2026-12-20" },
+    { id: 3, status: "entrevista", candidatouEm: "2026-12-01" },
+    { id: 4, status: "candidatei", candidatouEm: "2026-11-01", perguntouRetorno: "2026-12-20" },
+    { id: 5, status: "candidatei", candidatouEm: "2026-11-01", perguntouRetorno: "2026-12-01" },
+  ];
+  assert.deepEqual(retornosPendentes(h, hoje).map((x) => x.id), [1, 5]);
+});
+
+test("texto para o perfil das plataformas", () => {
+  assert.equal(textoParaPerfil({ resumo: "Analista de dados.", pedidas: ["SQL", "Python"], outras: ["Python", "Excel"] }), "Analista de dados.\n\nCompetências: SQL, Python, Excel");
+  assert.equal(textoParaPerfil({ pedidas: [] }), "");
+});

@@ -427,3 +427,77 @@ def test_vaga_da_inhire_sem_conta(pagina):
     assert folha.get_by_role("link", name="Abrir a vaga para se candidatar").get_attribute("href").startswith("https://v360.inhire.app/vagas/")
     assert folha.get_by_role("link", name="Entrar na InHire").count() == 0
     assert erros == []
+
+
+def test_montar_curriculo_por_partes(pagina):
+    pg, erros = pagina
+    pg.click("#cartao-montar summary")
+    caixa = pg.locator("#montar-campos")
+    caixa.get_by_label("Nome completo").fill("Joana Lima")
+    caixa.get_by_label("Cidade e estado").fill("São Luís-MA")
+    caixa.get_by_label("E-mail").fill("joana@email.com")
+    caixa.get_by_label("Cargo ou função").fill("Vendedora")
+    caixa.get_by_label("Empresa ou lugar").fill("Loja Centro")
+    caixa.get_by_label("O que você fazia (uma coisa por linha)").fill("atendi clientes no caixa\norganizei o estoque")
+    caixa.get_by_role("button", name="+ Outra experiência").click()
+    assert caixa.get_by_label("Cargo ou função").count() == 2
+    caixa.get_by_label("Curso ou escolaridade").fill("Ensino médio completo")
+    caixa.get_by_label("Competências (separe por vírgula)").fill("atendimento ao cliente, Excel")
+    assert violacoes(pg) == []
+    caixa.get_by_role("button", name="Montar o currículo").click()
+    texto = pg.input_value("#curriculo")
+    assert texto.startswith("Joana Lima\nSão Luís-MA · joana@email.com")
+    assert "Experiência profissional\nVendedora · Loja Centro\n- Atendi clientes no caixa" in texto
+    assert pg.input_value("#cv-nome") == "Currículo de Joana"
+    pg.reload()
+    pg.wait_for_timeout(400)
+    pg.click("#cartao-montar summary")
+    assert pg.locator("#montar-campos").get_by_label("Nome completo").input_value() == "Joana Lima"
+    assert erros == []
+
+
+def test_pergunta_se_a_empresa_respondeu(pagina):
+    pg, erros = pagina
+    comparar(pg)
+    pg.evaluate("""() => { const h = JSON.parse(localStorage.getItem('vxc.historico'));
+      h[0].status = 'candidatei'; h[0].candidatouEm = '2026-01-02'; localStorage.setItem('vxc.historico', JSON.stringify(h)); }""")
+    pg.reload()
+    pg.wait_for_timeout(400)
+    pg.click(".aba[data-tela=historico]")
+    caixa = pg.locator("#retornos")
+    assert "A empresa respondeu?" in caixa.inner_text()
+    assert violacoes(pg) == []
+    caixa.get_by_role("button", name="Me chamaram para entrevista").click()
+    assert caixa.is_hidden()
+    status = pg.evaluate("JSON.parse(localStorage.getItem('vxc.historico'))[0].status")
+    assert status == "entrevista"
+    assert erros == []
+
+
+def test_favorito_manda_a_vaga_para_o_app(pagina):
+    pg, erros = pagina
+    pg.click(".aba[data-tela=ajustes]")
+    codigo = pg.get_attribute("#favorito", "href")
+    assert codigo.startswith("javascript:") and "#text=" in codigo
+    # O que o favorito abre: o app com a vaga depois do #.
+    from urllib.parse import quote
+    pg.evaluate(f"location.hash = 'text=' + {quote(VAGA)!r} + '&url=' + encodeURIComponent('https://empresa.gupy.io/jobs/1')")
+    pg.wait_for_function("document.querySelector('#vaga').value.includes('Requisitos')")
+    assert pg.input_value("#link") == "https://empresa.gupy.io/jobs/1"
+    assert pg.locator("#tela-comparar").is_visible()
+    assert pg.locator("#dica-iphone").is_hidden()
+    assert erros == []
+
+
+def test_texto_para_o_perfil_da_gupy(pagina):
+    pg, erros = pagina
+    pg.fill("#curriculo", CV)
+    pg.fill("#vaga", VAGA)
+    pg.fill("#link", "https://empresa.gupy.io/jobs/123")
+    pg.click("#analisar")
+    pg.wait_for_selector("#tela-resultado:not([hidden])")
+    pg.click("#barra-candidatar")
+    folha = pg.locator(".folha")
+    assert "confira o seu perfil na Gupy" in folha.inner_text()
+    folha.get_by_role("button", name="Copiar texto para o perfil").click()
+    assert erros == []
