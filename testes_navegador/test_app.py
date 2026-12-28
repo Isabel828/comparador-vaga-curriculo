@@ -247,3 +247,61 @@ def test_candidatura_por_email_e_whatsapp(pagina):
     assert pg.locator(".folha .etapa").count() == 5  # sem link nem plataforma: não precisa de conta
     assert violacoes(pg) == []
     assert erros == []
+
+
+def test_curriculo_e_carta_em_word(pagina, tmp_path):
+    import zipfile
+
+    pg, erros = pagina
+    comparar(pg)
+    pg.click("#barra-candidatar")
+    with pg.expect_download() as baixado:
+        pg.locator(".folha").get_by_role("button", name="Baixar em Word").click()
+    cv = tmp_path / "cv.docx"
+    baixado.value.save_as(cv)
+    assert baixado.value.suggested_filename.endswith(".docx")
+    with zipfile.ZipFile(cv) as z:
+        assert z.testzip() is None
+        assert "Maria Exemplo" in z.read("word/document.xml").decode("utf-8")
+    with pg.expect_download() as baixado:
+        pg.get_by_role("button", name="Baixar a carta em Word").click()
+    carta = tmp_path / "carta.docx"
+    baixado.value.save_as(carta)
+    with zipfile.ZipFile(carta) as z:
+        assert "Prezada equipe de recrutamento" in z.read("word/document.xml").decode("utf-8")
+    assert erros == []
+
+
+def test_carta_no_corpo_do_email_quando_a_vaga_pede(pagina):
+    from urllib.parse import unquote
+
+    pg, erros = pagina
+    pg.fill("#curriculo", CV)
+    pg.fill("#vaga", VAGA + "\nEnvie currículo e carta de apresentação para rh@lojaexemplo.com.br")
+    pg.click("#analisar")
+    pg.wait_for_selector("#tela-resultado:not([hidden])")
+    pg.click("#barra-candidatar")
+    caixa = pg.get_by_role("checkbox", name="Mandar a carta de apresentação no corpo do e-mail (a vaga pede carta)")
+    assert caixa.is_checked()
+    corpo = unquote(pg.get_by_role("link", name="Abrir e-mail já escrito").get_attribute("href"))
+    assert "Prezada equipe de recrutamento" in corpo and "Atenciosamente" in corpo
+    caixa.uncheck()
+    corpo = unquote(pg.get_by_role("link", name="Abrir e-mail já escrito").get_attribute("href"))
+    assert "Prezada equipe" not in corpo
+    assert violacoes(pg) == []
+    assert erros == []
+
+
+def test_curriculo_por_foto_le_o_texto(pagina):
+    pg, erros = pagina
+    # Leitor de imagem simulado: nos testes não há internet para baixar o Tesseract.
+    pg.evaluate("""() => { window.Tesseract = { createWorker: async (_l, _o, opcoes) => ({
+        recognize: async () => { opcoes.logger({ status: 'recognizing text', progress: 0.5 });
+          return { data: { text: 'Maria Exemplo\\n|\\nExperiência\\n- Atendi clientes no caixa e fiz a reposição de mercadorias\\nFormação\\nEnsino médio completo' } }; },
+        terminate: async () => {} }) }; }""")
+    png = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000" "1f15c4890000000d49444154789c6300010000050001" "0d0a2db40000000049454e44ae426082")
+    pg.set_input_files("#arquivo", files=[{"name": "curriculo-foto.png", "mimeType": "image/png", "buffer": png}])
+    pg.wait_for_function("document.querySelector('#curriculo').value.includes('reposição de mercadorias')")
+    assert "\n|\n" not in pg.input_value("#curriculo")
+    assert "era uma imagem" in pg.inner_text("#estado-arquivo")
+    assert erros == []
