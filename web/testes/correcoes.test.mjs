@@ -122,3 +122,61 @@ test("texto para o perfil das plataformas", () => {
   assert.equal(textoParaPerfil({ resumo: "Analista de dados.", pedidas: ["SQL", "Python"], outras: ["Python", "Excel"] }), "Analista de dados.\n\nCompetências: SQL, Python, Excel");
   assert.equal(textoParaPerfil({ pedidas: [] }), "");
 });
+
+import { tirarCompetencias, agruparFaltando } from "../candidatura.js";
+import { ajustarCurriculoComIA } from "../ia.js";
+test("tira só as competências que a pessoa não tem: item da lista ou a linha da frase", () => {
+  const t = "Ana\n\nCompetências\nPython · Séries temporais · SQL\nFerramentas: Excel, Docker, Git\n\nExperiência\n- Previ vendas com séries temporais em Python\n- Fiz consultas em SQL";
+  const r = tirarCompetencias(t, ["Séries temporais", "Docker"], comp);
+  assert.match(r, /^Python · SQL$/m);
+  assert.match(r, /^Ferramentas: Excel, Git$/m);
+  assert.doesNotMatch(r, /séries temporais/i);
+  assert.match(r, /- Fiz consultas em SQL/);
+  assert.equal(tirarCompetencias(t, [], comp), t);
+});
+
+test("faltando agrupado por área, com as comportamentais por último", () => {
+  const g = agruparFaltando(["Comunicação", "Django e FastAPI", "Docker", "Estatística"], comp);
+  assert.equal(g.at(-1).area, "Comportamentais");
+  assert.deepEqual(g.find((x) => x.area === "Ferramentas").itens.sort(), ["Django e FastAPI", "Docker"].sort());
+});
+
+test("linha de experiência com o resultado contado pela pessoa", () => {
+  assert.equal(linhaDeExperiencia({ termo: "Power BI", oQueFez: "criei o painel de matrículas em Power BI", onde: "UFMA", resultado: "Reduziu de 3 dias para 2 horas o relatório" }),
+    "Criei o painel de matrículas em Power BI (UFMA). Resultado: reduziu de 3 dias para 2 horas o relatório.");
+});
+
+test("ajuste com IA aceita números e competências que a pessoa confirmou", async () => {
+  const original = globalThis.fetch;
+  const cv = "Ana Souza\nana@email.com\n\nResumo\nAnalista de dados com Python e SQL.\n\nExperiência\nEstágio em Dados (2025 a 2026)\n- Fiz consultas em SQL e análises em Python para a área comercial";
+  let pedido = "";
+  globalThis.fetch = async (_u, op) => {
+    pedido = JSON.parse(op.body).contents[0].parts[0].text;
+    const curriculo = `${cv}\n- Construí painel em Power BI que reduziu de 3 dias para 2 horas o relatório\n\nCompetências\nPython · SQL · Power BI`;
+    return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify({ resumo: "Analista de dados.", curriculo, mudancas: ["x"] }) }] } }] }) };
+  };
+  try {
+    const r = await ajustarCurriculoComIA({ provedor: "gemini", chave: "x", curriculo: cv, vaga: "Power BI", atendidos: ["Python"], faltando: ["Power BI", "Docker"],
+      confirmadas: [{ nome: "Power BI", termo: "Power BI", onde: "estágio", fez: "construí painel", resultado: "reduziu de 3 dias para 2 horas o relatório" }] });
+    assert.match(r.texto, /2 horas/);
+    assert.match(pedido, /confirmou que também tem/);
+    assert.match(pedido, /NÃO coloque o que falta e a pessoa não confirmou \(Docker\)/);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+import { linksBusca } from "../textos.js";
+test("estágio e jovem aprendiz: CIEE, IEL, Super Estágios, Nube, Senac e Sistema S", () => {
+  const sites = (contrato) => linksBusca("administração", { onde: "local", uf: "MA", cidade: "São Luís", contrato }).map((l) => l.site);
+  assert.ok(["CIEE", "IEL Carreiras", "Super Estágios", "Nube"].every((s) => sites("Estágio").includes(s)));
+  assert.ok(["CIEE", "Senac", "Senai e Sesc"].every((s) => sites("Jovem aprendiz").includes(s)));
+  assert.ok(!sites("CLT").includes("IEL Carreiras"));
+  const seletivo = linksBusca("administração", { onde: "local", uf: "MA", cidade: "São Luís", contrato: "Processo seletivo" });
+  assert.match(decodeURIComponent(seletivo.find((l) => l.site === "Senac, Senai, Sesc e IEL").url), /Senac OR Senai OR Sesc OR Sesi OR IEL/);
+  assert.equal(detectarATSlocal("https://www.ielcarreiras.com.br/vaga/123"), "IEL");
+  assert.equal(detectarATSlocal("https://www.superestagios.com.br/index/vaga.php?id=1"), "Super Estágios");
+  assert.equal(detectarATSlocal("https://www.ma.senac.br/processo-seletivo"), "Senac");
+});
+import { detectarATS as detectarATSlocal0 } from "../ats.js";
+function detectarATSlocal(link) { return detectarATSlocal0(link).nome; }
