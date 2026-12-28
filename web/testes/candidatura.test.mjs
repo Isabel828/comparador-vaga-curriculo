@@ -84,3 +84,15 @@ test("frase de conquista vai para o fim da seção certa", () => {
   assert.equal(r, "Maria\n\nExperiência\nAnalista · Empresa (2024 – 2025)\n- Fiz relatórios\n- Criei um painel em Power BI.\n\nFormação\nBacharel em Computação");
   assert.match(inserirNaSecao(cv, "Projetos", "Fiz um app."), /Bacharel em Computação\n\nProjetos\n- Fiz um app\.$/);
 });
+
+import { buscaDoPerfil } from "../candidatura.js";
+
+test("perfil do primeiro acesso vira a busca inicial", () => {
+  assert.deepEqual(buscaDoPerfil({ area: "Dados e BI", nivel: "Júnior", modalidade: "remoto", uf: "MA", cidade: "São Luís" }),
+    { termo: "analista de dados júnior", onde: "remoto", uf: "MA", cidade: "São Luís", contrato: "" });
+  assert.equal(buscaDoPerfil({ area: "Dados e BI", nivel: "Estágio" }).termo, "estágio dados");
+  assert.equal(buscaDoPerfil({ area: "Dados e BI", nivel: "Estágio" }).contrato, "Estágio");
+  assert.equal(buscaDoPerfil({ area: "Administrativo", nivel: "Jovem aprendiz", modalidade: "presencial" }).termo, "jovem aprendiz administrativo");
+  assert.equal(buscaDoPerfil({ area: "Outra", areaOutra: "Recepcionista", nivel: "" , modalidade: "os-dois"}).onde, "local");
+  assert.equal(buscaDoPerfil({ area: "Outra", areaOutra: "Recepcionista" }).termo, "recepcionista");
+});
