@@ -501,3 +501,18 @@ def test_texto_para_o_perfil_da_gupy(pagina):
     assert "confira o seu perfil na Gupy" in folha.inner_text()
     folha.get_by_role("button", name="Copiar texto para o perfil").click()
     assert erros == []
+
+
+def test_aviso_de_vagas_novas_pelo_ntfy(pagina):
+    pg, erros = pagina
+    pg.click(".aba[data-tela=ajustes]")
+    assert pg.locator("#avisos-fora").is_hidden()
+    pg.context.route("**/busca-vagas.json", lambda rota: rota.fulfill(status=200, content_type="application/json", body=json.dumps({"ntfy": {"ativo": True, "topico": "vagas-do-dia-vxc"}})))
+    pg.reload()
+    pg.wait_for_timeout(400)
+    pg.click(".aba[data-tela=ajustes]")
+    pg.wait_for_selector("#avisos-fora:not([hidden])")
+    assert pg.inner_text("#ntfy-topico") == "vagas-do-dia-vxc"
+    assert pg.get_attribute("#ntfy-abrir", "href") == "https://ntfy.sh/vagas-do-dia-vxc"
+    assert violacoes(pg) == []
+    assert erros == []
