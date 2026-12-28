@@ -63,3 +63,10 @@ test("vagas do dia ordenadas pelo currículo mais aderente", async () => {
   assert.equal(r[1].cvNome, "Java");
   assert.equal(r[1].comparada, true);
 });
+
+test("requisitos listados pela IA do robô entram na comparação", async () => {
+  const { ranquearVagas } = await import("../ats.js");
+  const vagas = [{ id: "x", titulo: "Analista", descricao: "Descrição cortada...", link: "https://x", ia: { requisitos: ["SQL", "Power BI"] } }];
+  const [v] = ranquearVagas(vagas, [{ id: "cv1", nome: "Dados", texto: cv }], comp);
+  assert.equal(v.nota, 100);
+});
