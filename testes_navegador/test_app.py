@@ -144,3 +144,53 @@ def test_ajustes_tema_e_copia(pagina):
     assert "chaves" not in copia["ajustes"]
     assert violacoes(pg) == []
     assert erros == []
+
+
+def test_por_que_nao_me_chamaram(pagina):
+    pg, erros = pagina
+    comparar(pg)
+    pg.click("#status button.status-candidatei")
+    # 12 candidaturas com resultado: 4 chamadas (alta aderência) e 8 sem resposta há mais de 14 dias.
+    pg.evaluate("""() => {
+      const h = JSON.parse(localStorage.getItem('vxc.historico')); const b = h[0]; const out = []; let id = b.id + 1;
+      const add = (n, o) => { for (let i = 0; i < n; i++) out.push({ ...b, ...o, id: id++, vaga: b.vaga + ' ' + id, resultado: { ...b.resultado, ...o.resultado } }); };
+      add(4, { status: 'entrevista', candidatouEm: '2026-01-05', resultado: { coberturaObrigatoria: 80, obrigatoriosFaltando: [] }, docs: { curriculo: '2026-01-05' } });
+      add(8, { status: 'candidatei', candidatouEm: '2026-01-05', resultado: { coberturaObrigatoria: 30, obrigatoriosFaltando: ['Inglês', 'Nuvem'] }, docs: {} });
+      localStorage.setItem('vxc.historico', JSON.stringify([...h, ...out]));
+    }""")
+    pg.click(".aba[data-tela=historico]")
+    pg.wait_for_selector("#cartao-diagnostico:not([hidden])")
+    texto = pg.inner_text("#diagnostico")
+    assert "O que mais pesou" in texto
+    assert "Inglês" in pg.inner_html("#diagnostico")
+    assert violacoes(pg) == []
+    assert erros == []
+
+
+def test_candidatura_passo_a_passo(pagina):
+    pg, erros = pagina
+    comparar(pg)
+    pg.click("#barra-candidatar")
+    assert pg.locator(".folha .etapa").count() == 6
+    pg.fill(".folha input[type=url]", "https://empresa.gupy.io/jobs/1")
+    pg.dispatch_event(".folha input[type=url]", "change")
+    assert "Entrar na Gupy" in pg.inner_text(".folha")
+    assert violacoes(pg) == []
+    pg.click(".folha >> text=Já enviei a candidatura")
+    assert "6 de 6" in pg.inner_text(".progresso-candidatura") or "de 6 etapas" in pg.inner_text(".progresso-candidatura")
+    pg.click(".folha-topo >> text=Fechar")
+    assert pg.locator("#status button.status-candidatei[aria-checked=true]").count() == 1
+    pg.click("#barra-ajustar")
+    assert "Ligar a IA em Ajustes" in pg.inner_text(".folha")
+    assert erros == []
+
+
+def test_frase_entra_no_curriculo(pagina):
+    pg, erros = pagina
+    pg.fill("#curriculo", CV)
+    pg.click("#cartao-frases summary")
+    pg.fill("#frase-acao", "criar um painel de vendas")
+    pg.click("#frase-montar")
+    pg.click("#frase-saida >> text=Usar esta")
+    assert "- Criei um painel de vendas." in pg.input_value("#curriculo")
+    assert erros == []
