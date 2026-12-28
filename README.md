@@ -123,7 +123,7 @@ Diferenciais que faltam:   Nuvem, Inglês
 | Python | Extração, comparação e regras |
 | Streamlit | Interface web em Python |
 | JavaScript, HTML e CSS | Aplicativo para celular (PWA), sem servidor |
-| Google Gemini, Groq ou Claude (opcional) | Requisitos fora do catálogo, textos e perguntas de entrevista, com a chave da própria pessoa |
+| Google Gemini, Groq, OpenRouter, ChatGPT ou Claude (opcional) | Requisitos fora do catálogo, textos, perguntas e avaliação de entrevista, tradução para o inglês, com a chave da própria pessoa |
 | pdf.js | Leitura do PDF no aparelho |
 | jsPDF | Currículo ajustado em PDF, gerado no aparelho |
 | pypdf | Leitura do currículo em PDF |
