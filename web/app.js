@@ -1,6 +1,6 @@
 import { Comparador, tituloDaVaga, extrairDados, compararSalario, montarResumo } from "./motor.js";
 import { analisarComIA, escreverComIA, perguntasComIA, avaliarRespostaComIA, linkedinComIA, frasesComIA, traduzirCurriculoComIA, MODELOS_PADRAO } from "./ia.js";
-import { lembretesDe, quandoFalta, gerarICS, eventosDe, painelDaBusca, avaliarResposta, analisarLinkedin, montarFrase, juntarListas, somarDias, competenciasEmIngles } from "./extras.js";
+import { lembretesDe, quandoFalta, gerarICS, eventosDe, painelDaBusca, avaliarResposta, analisarLinkedin, montarFrase, juntarListas, somarDias, competenciasEmIngles, sugerirTermos, tendenciaMercado, diasSemAtualizar } from "./extras.js";
 import { PERGUNTAS_FORMULARIO, respostasModelo, preencherResposta, empresaDaVaga, faixaSalarial, textoPretensao, mensagemAcompanhamento, mensagemAgradecimento, revisarTexto, idiomaDaVaga } from "./candidatura.js";
 import { sinaisDeGolpe, extrairCnpj, cnpjValido, consultarCnpj } from "./confianca.js";
 import { montarPdf, MODELOS, CORES, ESTILO_PADRAO } from "./pdf.js";
@@ -845,6 +845,8 @@ function desenharHistorico() {
   desenharMercado();
   desenharProximos();
   desenharPainel();
+  desenharTendencia();
+  desenharTermos();
   $("li-ia").hidden = !temIA();
 }
 
@@ -922,6 +924,73 @@ function desenharPainel() {
     grupos.append(tabela);
   }
 }
+
+// ---------- tendência do mercado e termos do robô ----------
+let mercadoRobo = null;
+async function desenharTendencia() {
+  if (!mercadoRobo) {
+    try { const r = await fetch("mercado.json", { cache: "no-cache" }); mercadoRobo = r.ok ? await r.json() : {}; } catch { mercadoRobo = {}; }
+  }
+  const t = tendenciaMercado(mercadoRobo);
+  $("cartao-tendencia").hidden = !t || t.total < 5;
+  if (!t || t.total < 5) return;
+  const nomeMes = (m) => new Date(`${m}-15T12:00`).toLocaleDateString("pt-BR", { month: "short", year: "2-digit" });
+  $("tendencia-resumo").textContent = `${t.total} vagas novas em ${nomeMes(t.mes)} · ${t.remotas}% remotas · principais fontes: ${t.fontes.slice(0, 3).map(([f, n]) => `${f} (${n})`).join(", ")}.`;
+  const meses = $("tendencia-meses");
+  meses.replaceChildren();
+  const maior = Math.max(1, ...t.porMes.map((m) => m.total));
+  for (const m of t.porMes.slice(-6)) {
+    const col = el("div", "semana");
+    const barra = el("span", "barra-v");
+    barra.style.height = `${(100 * m.total) / maior}%`;
+    col.append(el("span", "v-num", String(m.total)), barra, el("span", "v-rotulo", nomeMes(m.mes)));
+    meses.append(col);
+  }
+  const lista = $("tendencia-lista");
+  lista.replaceChildren();
+  for (const r of t.requisitos) {
+    const linha = el("div", "linha-mercado");
+    const barra = el("span", "barra");
+    const cheia = el("span");
+    cheia.style.width = `${r.pct}%`;
+    barra.append(cheia);
+    const seta = r.variacao === null ? "" : r.variacao > 2 ? ` ▲${r.variacao}` : r.variacao < -2 ? ` ▼${-r.variacao}` : "";
+    const num = el("span", `m-num ${r.variacao > 2 ? "sobe" : r.variacao < -2 ? "desce" : ""}`, `${r.pct}%${seta}`);
+    linha.append(el("span", "m-nome", r.nome), barra, num);
+    linha.title = `${r.nome}: pedido em ${r.vagas} de ${t.total} vagas${r.variacao === null ? "" : ` (${r.variacao >= 0 ? "+" : ""}${r.variacao} pontos em relação ao mês anterior)`}`;
+    lista.append(linha);
+  }
+}
+let termosNovos = [];
+async function desenharTermos() {
+  const dados = await carregarVagasDoDia();
+  const atuais = dados.termos || [];
+  $("termos-atuais").textContent = atuais.length ? `Hoje o robô busca: ${atuais.join(", ")}.` : "A lista do robô ainda não foi carregada.";
+  const sugeridos = sugerirTermos(historico(), atuais);
+  const caixa = $("termos-sugeridos");
+  caixa.replaceChildren();
+  const escolhidos = new Set(sugeridos.map((s) => s.termo));
+  const atualizarLista = () => { termosNovos = [...atuais, ...[...escolhidos]]; };
+  atualizarLista();
+  if (!sugeridos.length) { caixa.append(el("p", "dica", "Ainda sem sugestões: elas vêm das vagas em que você se candidatou ou que deram 70% ou mais.")); return; }
+  caixa.append(el("p", "rotulo-campo", "Sugestões tiradas das vagas que interessaram a você (toque para tirar ou pôr)"));
+  const et = el("div", "etiquetas");
+  for (const s of sugeridos) {
+    const b = el("button", "chip pequeno ativo", `${s.termo} · ${s.vezes}`);
+    b.setAttribute("aria-pressed", "true");
+    b.addEventListener("click", () => {
+      if (escolhidos.has(s.termo)) escolhidos.delete(s.termo); else escolhidos.add(s.termo);
+      b.classList.toggle("ativo"); b.setAttribute("aria-pressed", String(escolhidos.has(s.termo)));
+      atualizarLista();
+    });
+    et.append(b);
+  }
+  caixa.append(et);
+}
+$("termos-copiar").addEventListener("click", () => {
+  if (!termosNovos.length) { avisar("Nada para copiar ainda"); return; }
+  copiar(`"termos": ${JSON.stringify(termosNovos, null, 2).replace(/\n/g, "\n  ")},`, "Lista copiada. Cole no lugar da lista de termos no GitHub.");
+});
 
 // ---------- perfil do LinkedIn ----------
 function perfilLinkedin() { return { titulo: "", sobre: "", competencias: "", ...(ajustes().linkedin || {}) }; }
@@ -1034,6 +1103,9 @@ async function desenharVagasDoDia() {
     return;
   }
   $("dia-atualizado").textContent = `Atualizado ${new Date(dados.atualizado).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}`;
+  const atraso = diasSemAtualizar(dados.atualizado);
+  $("dia-atrasado").hidden = !(atraso >= 2);
+  if (atraso >= 2) $("dia-atrasado").textContent = `A lista não é atualizada há ${atraso} dias: o robô pode ter falhado. Veja em github.com/Isabel828/isabel828.github.io/actions e, se houver um X vermelho, rode de novo em "Executar fluxo de trabalho".`;
   const cvs = curriculos();
   if (!cvs.length) { resumo.textContent = `${dados.vagas.length} vagas novas. Salve seu currículo em Comparar para ver quais combinam com você.`; return; }
   const ocultas = ajustes().vagasOcultas || [];

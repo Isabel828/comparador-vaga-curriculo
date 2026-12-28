@@ -146,3 +146,34 @@ test("tradução: recusa número novo, aceita mês das datas e devolve o mapa", 
   const ruim = JSON.stringify({ curriculo: "Maria\nExperiência\nAnalyst at Empresa X (01/2024 – Present)\nReduced the report by 80% from 3 days to 2 hours" });
   assert.equal(validarTraducao(ruim, pt, "", []), null);
 });
+
+import { cargoDoTitulo, sugerirTermos, tendenciaMercado, diasSemAtualizar } from "../extras.js";
+
+test("termos do robô: tirados das vagas que interessaram e que ele ainda não busca", () => {
+  assert.equal(cargoDoTitulo("Analista de Dados Júnior - Remoto | Empresa X"), "analista de dados júnior");
+  assert.equal(cargoDoTitulo("Estágio em BI (São Luís)"), "estágio em bi");
+  const r = (n) => ({ coberturaObrigatoria: n });
+  const h = [
+    { titulo: "Analista de BI Júnior - Empresa A", status: "candidatei", resultado: r(50) },
+    { titulo: "Analista de BI Júnior | Empresa B", status: "salva", resultado: r(80) },
+    { titulo: "Suporte Técnico", status: "salva", resultado: r(30) },
+    { titulo: "Desenvolvedor Python", status: "entrevista", resultado: r(60) },
+  ];
+  const s = sugerirTermos(h, ["desenvolvedor python"]);
+  assert.deepEqual(s, [{ termo: "analista de bi júnior", vezes: 2 }]);
+});
+
+test("tendência do mercado: compara o mês com o anterior", () => {
+  const m = { meses: {
+    "2026-11": { total: 100, remotas: 50, requisitos: { SQL: 20, Python: 30 }, fontes: { Jooble: 100 } },
+    "2026-12": { total: 50, remotas: 40, requisitos: { SQL: 20, Python: 10, AWS: 5 }, fontes: { Jooble: 30, Jobicy: 20 } },
+  } };
+  const t = tendenciaMercado(m);
+  assert.equal(t.mes, "2026-12");
+  assert.equal(t.remotas, 80);
+  assert.deepEqual(t.requisitos[0], { nome: "SQL", vagas: 20, pct: 40, variacao: 20 });
+  assert.equal(t.requisitos.find((x) => x.nome === "Python").variacao, -10);
+  assert.equal(t.porMes.length, 2);
+  assert.equal(tendenciaMercado({}), null);
+  assert.equal(diasSemAtualizar("2026-12-25T09:00", new Date("2026-12-28T10:00")), 3);
+});
