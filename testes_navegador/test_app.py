@@ -381,3 +381,33 @@ def test_primeiro_acesso_outra_cidade_e_contrato(endereco):
         assert "Teresina-PI" in pg.inner_text("#perfil-resumo") and "CLT" in pg.inner_text("#perfil-resumo")
         assert erros == []
         navegador.close()
+
+
+def test_ajuste_com_ia_mostra_tempo_cancela_e_tenta_de_novo(pagina):
+    pg, erros = pagina
+    # Chave de teste e IA que nunca responde (como quando a conexão trava).
+    pg.evaluate("""() => {
+      localStorage.setItem('vxc.ajustes', JSON.stringify({ perfil: { pulou: true }, provedor: 'gemini', iaAtiva: true, chaves: { gemini: 'teste' } }));
+      window.__ia = 'trava';
+      const original = window.fetch;
+      window.fetch = (url, op) => {
+        if (!String(url).includes('googleapis')) return original(url, op);
+        if (window.__ia === 'limite') return Promise.resolve(new Response('{}', { status: 429 }));
+        return new Promise((_ok, falha) => op.signal.addEventListener('abort', () => falha(new DOMException('parado', 'AbortError'))));
+      };
+    }""")
+    comparar(pg)
+    pg.click("#barra-ajustar")
+    folha = pg.locator(".folha")
+    folha.get_by_role("button", name="Ajustar agora").click()
+    pg.wait_for_function("document.querySelector('.ajustando [role=status]')?.textContent.match(/[1-9] s/)")
+    assert folha.locator("progress").count() == 1
+    folha.get_by_role("button", name="Cancelar").click()
+    folha.get_by_role("button", name="Ajustar agora").wait_for()
+    assert folha.get_by_role("button", name="Voltar para a candidatura").count() == 1
+    pg.evaluate("window.__ia = 'limite'")
+    folha.get_by_role("button", name="Ajustar agora").click()
+    folha.get_by_role("button", name="Tentar de novo").wait_for()
+    assert "Limite da IA atingido" in folha.inner_text()
+    assert violacoes(pg) == []
+    assert erros == []

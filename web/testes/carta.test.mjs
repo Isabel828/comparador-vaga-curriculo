@@ -113,3 +113,21 @@ test("catálogo reconhece competências de vagas fora da tecnologia", () => {
   const geral = achar("Foco na entrega de resultados. Conforme a Portaria nº 10, oferecemos auxílio-creche.");
   for (const n of ["Roteirização e entregas", "Portaria e controle de acesso", "Educação infantil"]) assert.ok(!geral.includes(n), n);
 });
+
+test("pedido à IA pode ser cancelado e não tenta a reserva", async () => {
+  const { ajustarCurriculoComIA } = await import("../ia.js");
+  const original = globalThis.fetch;
+  let chamadas = 0;
+  globalThis.fetch = (_url, op) => { chamadas += 1; return new Promise((_ok, falha) => op.signal.addEventListener("abort", () => falha(new DOMException("parado", "AbortError")))); };
+  try {
+    const controle = new AbortController();
+    setTimeout(() => controle.abort(), 20);
+    await assert.rejects(
+      ajustarCurriculoComIA({ provedor: "gemini", chave: "x", reserva: { provedor: "groq", chave: "y" }, curriculo: "Ana\nPython", vaga: "Python", atendidos: [], faltando: [], sinal: controle.signal }),
+      (e) => e.name === "Cancelado",
+    );
+    assert.equal(chamadas, 1);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
