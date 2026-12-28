@@ -79,3 +79,11 @@ test("perfil: presencial em outra cidade, no estado ou no Brasil, e tipo de cont
   assert.equal(buscaDoPerfil({ area: "Comércio", nivel: "Primeiro emprego" }).termo, "vendedor sem experiência");
   assert.ok(Object.keys(AREAS).length >= 18, "áreas além de tecnologia");
 });
+
+import { contaDaPlataforma } from "../ats.js";
+test("InHire: inscrição pela vaga, sem conta de candidato", () => {
+  const c = contaDaPlataforma("InHire");
+  assert.equal(c.entrar, null);
+  assert.match(c.passo, /não precisa criar conta/);
+  assert.match(c.passo, /WhatsApp/);
+});
