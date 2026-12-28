@@ -114,3 +114,35 @@ test("cópia: junta dois aparelhos ficando com a versão mais nova", () => {
   assert.equal(j.atualizados, 1);
   assert.deepEqual(j.lista.map((x) => x.titulo).sort(), ["A", "B nova", "C"]);
 });
+
+import { pareceIngles, competenciasEmIngles } from "../extras.js";
+import { validarTraducao } from "../ia.js";
+import { montarCurriculoAjustado } from "../textos.js";
+import { lerLinhas } from "../pdf.js";
+
+test("PDF em inglês: lê a data com Present", () => {
+  const l = lerLinhas({ titulo: "Experiência", linhas: ["Data Intern · Empresa X (01/2026 – Present)"] });
+  assert.equal(l[0].tipo, "entrada");
+  assert.equal(l[0].titulo, "Data Intern");
+  assert.match(l[0].data, /Present/);
+});
+
+test("currículo em inglês: detecta vaga em inglês e troca as competências", () => {
+  assert.equal(pareceIngles("We are looking for a data analyst with strong SQL skills and experience working with the team. You will work with our product team for the business."), true);
+  assert.equal(pareceIngles(vaga), false);
+  const r = comp.comparar(vaga, cv);
+  const e = competenciasEmIngles(montarCurriculoAjustado({ texto: cv, resumo: "", resultado: r, comparador: comp }), { Estatística: "Statistics", Comunicação: "Communication" });
+  const s = e.secoes.find((x) => x.destaque);
+  assert.ok(!s.linhas[0].includes("Estatística"));
+  assert.ok(s.linhas[0].includes("Statistics") || !r.outrasDoCurriculo.includes("Estatística"));
+});
+
+test("tradução: recusa número novo, aceita mês das datas e devolve o mapa", () => {
+  const pt = "Maria\nExperiência\nAnalista na Empresa X (jan 2024 – atual)\nReduzi o relatório de 3 dias para 2 horas";
+  const bom = JSON.stringify({ curriculo: "Maria\nExperiência\nAnalyst at Empresa X (01/2024 – Present)\nReduced the report from 3 days to 2 hours", resumo: "Analyst", competencias: { Comunicação: "Communication" } });
+  const v = validarTraducao(bom, pt, "", ["Comunicação", "SQL"]);
+  assert.equal(v.competencias.Comunicação, "Communication");
+  assert.equal(v.competencias.SQL, undefined);
+  const ruim = JSON.stringify({ curriculo: "Maria\nExperiência\nAnalyst at Empresa X (01/2024 – Present)\nReduced the report by 80% from 3 days to 2 hours" });
+  assert.equal(validarTraducao(ruim, pt, "", []), null);
+});
