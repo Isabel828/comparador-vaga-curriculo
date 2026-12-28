@@ -63,3 +63,24 @@ test("idioma da vaga e títulos do PDF em espanhol", () => {
   assert.equal(tituloNoIdioma("Formação Acadêmica", "es"), "Formación");
   assert.equal(lerLinhas({ titulo: "Experiência", linhas: ["Analista · Empresa (01/2025 – Actualidad)"] })[0].tipo, "entrada");
 });
+
+import { restaurarContatos, competenciasNovas, inserirNaSecao } from "../candidatura.js";
+import { Comparador } from "../motor.js";
+
+test("ajuste com IA: recoloca os contatos e acha competência inventada", () => {
+  const original = "Maria Souza\nmaria@email.com | (98) 98888-7777 | linkedin.com/in/maria\nExperiência\n- Fiz relatórios em Excel";
+  const ajustado = "Maria Souza\n[e-mail]\nExperiência\n- Montei relatórios em Excel para a gestão";
+  const r = restaurarContatos(original, ajustado);
+  assert.match(r, /^Maria Souza\nmaria@email.com/);
+  assert.ok(!r.includes("[e-mail]"));
+  const comp = new Comparador(JSON.parse(readFileSync(new URL("comparador/catalogo.json", raiz), "utf8")));
+  assert.deepEqual(competenciasNovas(original, ajustado, comp), []);
+  assert.ok(competenciasNovas(original, `${ajustado}\n- Usei Python e SQL`, comp).includes("Python"));
+});
+
+test("frase de conquista vai para o fim da seção certa", () => {
+  const cv = "Maria\n\nExperiência\nAnalista · Empresa (2024 – 2025)\n- Fiz relatórios\n\nFormação\nBacharel em Computação";
+  const r = inserirNaSecao(cv, "Experiência", "Criei um painel em Power BI.");
+  assert.equal(r, "Maria\n\nExperiência\nAnalista · Empresa (2024 – 2025)\n- Fiz relatórios\n- Criei um painel em Power BI.\n\nFormação\nBacharel em Computação");
+  assert.match(inserirNaSecao(cv, "Projetos", "Fiz um app."), /Bacharel em Computação\n\nProjetos\n- Fiz um app\.$/);
+});
