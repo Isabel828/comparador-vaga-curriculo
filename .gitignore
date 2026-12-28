@@ -3,3 +3,5 @@ __pycache__/
 .venv/
 .env
 node_modules/
+web/vagas-do-dia.json
+web/mercado.json

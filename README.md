@@ -12,6 +12,10 @@ Quem procura emprego lê dezenas de vagas e precisa decidir rápido onde vale se
 
 ## Aplicativo para celular
 
+<img src="docs/app-quatro-telas.png" alt="Quatro telas do app: comparar, resultado, vagas do dia com próximas datas e painel, e o tema escuro" width="820">
+
+[Vídeo de 30 segundos mostrando o app](docs/demo.mp4) · [Abrir o app](https://isabel828.github.io/comparador/) · [Política de privacidade](https://isabel828.github.io/comparador/privacidade.html) · [Como publicar na Google Play](docs/play-store.md)
+
 ### O que diferencia o app
 
 - **Identifica o sistema de recrutamento (ATS) da vaga** pelo link ou pelo texto (Gupy, LinkedIn, Sólides, Pandapé, InfoJobs, Vagas.com, Catho, Workday, Greenhouse, Lever, SuccessFactors, Taleo e outros) e dá dicas para aquele sistema.
