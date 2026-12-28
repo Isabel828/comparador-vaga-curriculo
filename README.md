@@ -2,7 +2,7 @@
 
 **Mostra quais requisitos de uma vaga o currículo cobre, o que falta e o que estudar**
 
-`Python 3.12` · `Streamlit` · `JavaScript (PWA)` · `LLM opcional com validação` · `70 testes automatizados`
+`Python 3.12` · `Streamlit` · `JavaScript (PWA)` · `LLM opcional com validação` · `88 testes automatizados`
 
 **Usar no celular:** [isabel828.github.io/comparador](https://isabel828.github.io/comparador/)
 
@@ -11,6 +11,10 @@ Quem procura emprego lê dezenas de vagas e precisa decidir rápido onde vale se
 <img src="docs/tela.png" alt="Tela do comparador com a cobertura dos requisitos e o plano de estudo" width="820">
 
 ## Aplicativo para celular
+
+<img src="docs/app-quatro-telas.png" alt="Quatro telas do app: comparar, resultado, vagas do dia com próximas datas e painel, e o tema escuro" width="820">
+
+[Vídeo de 30 segundos mostrando o app](docs/demo.mp4) · [Abrir o app](https://isabel828.github.io/comparador/) · [Política de privacidade](https://isabel828.github.io/comparador/privacidade.html) · [Como publicar na Google Play](docs/play-store.md)
 
 ### O que diferencia o app
 
@@ -35,6 +39,15 @@ Quem procura emprego lê dezenas de vagas e precisa decidir rápido onde vale se
 - **Currículo em inglês:** para vagas em inglês (o app avisa quando a vaga está em inglês), a IA traduz o currículo, o resumo e as competências sem acrescentar nada; uma tradução com número que não está no original é recusada. O PDF sai com os títulos das seções em inglês, e a tradução fica guardada na vaga até o currículo mudar.
 - **Vagas novas compatíveis:** ao abrir, o app avisa quantas vagas do dia têm 70% ou mais de aderência e ainda não foram vistas, também na barra de notificações se os avisos estiverem ligados.
 - **Prazo de inscrição automático:** o robô lê a data-limite de inscrição nas vagas e nos editais, e o lembrete entra sozinho quando a vaga é salva no app.
+- **Respostas prontas para formulários:** oito perguntas que quase todo formulário faz (sobre você, por que a empresa, pretensão salarial, início, horário, ponto forte, ponto a desenvolver, futuro), com uma primeira versão tirada do currículo. A pessoa edita uma vez e o app troca o cargo e a empresa a cada vaga, avisando quando ainda há trechos entre colchetes para completar.
+- **Pretensão salarial sugerida:** faixa (quartis) dos salários das vagas de título parecido que a pessoa viu, ou o salário de referência quando ainda há poucas vagas com salário.
+- **Mensagens de acompanhamento:** depois da candidatura, mensagem para perguntar sobre o processo; depois da entrevista, agradecimento. Ficam na vaga e nas próximas datas.
+- **Simulado de entrevista:** o app lê cada pergunta em voz alta (síntese de voz do navegador), conta 2 minutos, transcreve a resposta falada e dá a nota de cada uma e a média.
+- **Revisor do currículo:** aponta, com a linha, frases fracas ("responsável por", "auxiliei", "participei de"), adjetivos sem prova, "etc.", "a nível de", frases longas demais e experiência sem nenhum número, com a sugestão de como reescrever.
+- **Currículo em espanhol:** além do inglês, o app reconhece vaga em espanhol e gera o currículo traduzido com títulos em espanhol.
+- **Termos do robô:** sugere termos de busca tirados das vagas em que a pessoa se candidatou ou que deram 70% ou mais, e leva ao arquivo do robô no GitHub para atualizar a lista.
+- **Tendência do mercado:** o robô guarda, por mês, quantas vagas novas apareceram, de onde vieram e os requisitos mais pedidos; o app mostra o mês atual com a variação em relação ao anterior. O app também avisa quando a lista do robô está com 2 dias ou mais sem atualizar.
+- **Tema escuro e acessibilidade:** tema automático pelo aparelho ou escolhido em Ajustes, contraste conferido nos dois temas (sem violações WCAG A e AA na checagem automática do axe), foco visível, rótulos nos campos criados pelo app e menos animação para quem pede no aparelho.
 - **Sem limite de vagas salvas.**
 
 <img src="docs/modelos-curriculo.png" alt="Os seis modelos de currículo com cores, fontes e foto diferentes" width="820">
@@ -150,11 +163,16 @@ comparador-vaga-curriculo/
 │   ├── ats.js            # Sistema da vaga, checagem do currículo, vagas semelhantes
 │   ├── extras.js         # Lembretes e agenda, painel da busca, treino de entrevista, LinkedIn, frases e cópias
 │   ├── textos.js         # Mensagem, carta, entrevista, painel do mercado, busca e currículo ajustado
-│   ├── app.js            # Tela, leitura de PDF, histórico
+│   ├── candidatura.js    # Respostas de formulário, pretensão, mensagens, revisor e idioma da vaga
+│   ├── base.js           # Armazenamento no aparelho, ajustes e ajudantes de tela
+│   ├── perfil.js         # Tendência do mercado, termos do robô, LinkedIn e frases de conquista
+│   ├── simulado.js       # Simulado de entrevista por voz
+│   ├── app.js            # Telas, leitura de PDF, histórico e ferramentas da candidatura
 │   ├── sw.js             # Funcionamento sem internet
 │   └── testes/           # Testes do motor, comparando com a versão em Python
 ├── exemplos/             # Vaga e currículo fictícios
 ├── testes/               # Testes automatizados
+├── testes_navegador/     # Fluxos do app no Chromium, nos temas claro e escuro, com checagem de acessibilidade
 └── docs/
 ```
 
@@ -226,11 +244,18 @@ A tela sempre informa se a classificação veio da IA ou das regras.
 ```bash
 python -m pytest
 node --test web/testes/*.test.mjs
+
+# no navegador (o GitHub Actions roda sozinho a cada envio)
+npm install --no-save axe-core@4
+pip install playwright && python -m playwright install chromium
+python -m pytest testes_navegador
 ```
 
 Os 16 testes em Python cobrem: vagas de outras áreas (enfermagem, administrativo, mestrado), requisitos escritos na mesma linha do título ("Requisitos: SQL e Python"), variações de escrita, Java x JavaScript, separação das seções da vaga, requisitos da vaga de exemplo, vaga sem títulos, vaga que começa apresentando a empresa, vaga em inglês, títulos desconhecidos, vaga sem competências conhecidas, cobertura e plano de estudo, validação da resposta da IA (formato certo, nomes inventados e formato errado) e uso das regras quando a IA falha.
 
-Os 54 testes do aplicativo conferem que o motor em JavaScript dá o mesmo resultado que o Python na vaga de exemplo, a evidência do currículo, o plano com exemplo de frase, vagas em português e inglês, vaga sem competências conhecidas, o catálogo igual nas duas versões, a leitura de modalidade, nível, salário e carga horária, a comparação com o salário de referência, o resumo sem competências que o currículo não mostra, a remoção de contatos antes da IA, a recusa de trechos que a IA inventou, a mensagem e a carta sem competências que o currículo não tem, as perguntas de entrevista, a soma do painel do mercado, os links de busca por contrato e local, a leitura do tipo de contrato, a montagem do currículo ajustado, a identificação do sistema da vaga, a checagem para ATS, a semelhança entre vagas com o resumo reaproveitado a separação de várias vagas coladas juntas a leitura de cargo, empresa e data nas experiências para os modelos de PDF, as cores e limites do estilo, os títulos em inglês a ordem das vagas do dia pelo currículo mais aderente, a escolaridade e o tipo de oportunidade da vaga, a busca de editais, os sinais de golpe, a validação e consulta do CNPJ o uso dos requisitos lidos pela IA do robô, os lembretes e o arquivo de agenda, o painel da busca, a avaliação das respostas de entrevista, a comparação do perfil do LinkedIn, a montagem das frases de conquista, a recusa de sugestões da IA com números inventados a junção de cópias de dois aparelhos, a detecção de vaga em inglês, a tradução do currículo sem números novos e a leitura de datas em inglês no PDF.
+Os 62 testes do aplicativo conferem que o motor em JavaScript dá o mesmo resultado que o Python na vaga de exemplo, a evidência do currículo, o plano com exemplo de frase, vagas em português e inglês, vaga sem competências conhecidas, o catálogo igual nas duas versões, a leitura de modalidade, nível, salário e carga horária, a comparação com o salário de referência, o resumo sem competências que o currículo não mostra, a remoção de contatos antes da IA, a recusa de trechos que a IA inventou, a mensagem e a carta sem competências que o currículo não tem, as perguntas de entrevista, a soma do painel do mercado, os links de busca por contrato e local, a leitura do tipo de contrato, a montagem do currículo ajustado, a identificação do sistema da vaga, a checagem para ATS, a semelhança entre vagas com o resumo reaproveitado a separação de várias vagas coladas juntas a leitura de cargo, empresa e data nas experiências para os modelos de PDF, as cores e limites do estilo, os títulos em inglês a ordem das vagas do dia pelo currículo mais aderente, a escolaridade e o tipo de oportunidade da vaga, a busca de editais, os sinais de golpe, a validação e consulta do CNPJ o uso dos requisitos lidos pela IA do robô, os lembretes e o arquivo de agenda, o painel da busca, a avaliação das respostas de entrevista, a comparação do perfil do LinkedIn, a montagem das frases de conquista, a recusa de sugestões da IA com números inventados a junção de cópias de dois aparelhos, a detecção de vaga em inglês, a tradução do currículo sem números novos, a leitura de datas em inglês e espanhol no PDF, as respostas de formulário, a faixa de pretensão salarial, as mensagens de acompanhamento, o revisor do currículo, o idioma da vaga, a sugestão de termos para o robô, a tendência do mercado e a nota das vagas do dia sem 100% falso em vagas de outras áreas.
+
+Os 10 testes no navegador abrem o app no Chromium, nos temas claro e escuro e sem internet, e percorrem a comparação, a candidatura com lembretes e arquivo de agenda, as ferramentas (formulário, mensagem, treino e simulado de entrevista), o painel, o LinkedIn, as frases, o revisor, o tema e a cópia de segurança, conferindo que não há erro na página nem violação de acessibilidade WCAG A e AA (axe).
 
 ## Limitações
 

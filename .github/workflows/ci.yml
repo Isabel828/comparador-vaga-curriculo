@@ -18,3 +18,9 @@ jobs:
         with:
           node-version: "22"
       - run: node --test web/testes/*.test.mjs
+      - name: Testes no navegador (Chromium) e acessibilidade (axe)
+        run: |
+          npm install --no-save axe-core@4
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m pytest testes_navegador -q

@@ -70,3 +70,13 @@ test("requisitos listados pela IA do robô entram na comparação", async () => 
   const [v] = ranquearVagas(vagas, [{ id: "cv1", nome: "Dados", texto: cv }], comp);
   assert.equal(v.nota, 100);
 });
+
+test("vaga de outra área não aparece com 100% por uma competência genérica", async () => {
+  const { ranquearVagas } = await import("../ats.js");
+  const vagas = [
+    { id: "m", titulo: "Dermatology Physician", descricao: "Work with a team of dermatologists. Good communication.", link: "https://x/m", ia: { requisitos: ["Medical license", "Board certification", "Comunicação"] } },
+    { id: "u", titulo: "Analista", descricao: "Requisitos: SQL", link: "https://x/u" },
+  ];
+  const r = ranquearVagas(vagas, [{ id: "cv1", nome: "Dados", texto: cv }], comp);
+  for (const v of r) assert.ok(v.nota === null || v.nota < 70, `${v.titulo}: ${v.nota}`);
+});
