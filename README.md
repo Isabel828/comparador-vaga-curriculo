@@ -2,7 +2,7 @@
 
 **Mostra quais requisitos de uma vaga o currículo cobre, o que falta e o que estudar**
 
-`Python 3.12` · `Streamlit` · `JavaScript (PWA)` · `LLM opcional com validação` · `54 testes automatizados`
+`Python 3.12` · `Streamlit` · `JavaScript (PWA)` · `LLM opcional com validação` · `58 testes automatizados`
 
 **Usar no celular:** [isabel828.github.io/comparador](https://isabel828.github.io/comparador/)
 
@@ -22,7 +22,10 @@ Quem procura emprego lê dezenas de vagas e precisa decidir rápido onde vale se
 - **Vagas semelhantes:** agrupa as vagas parecidas pelos requisitos e pelo título, e reaproveita o resumo já ajustado numa delas, para não refazer o currículo a cada vaga.
 - **Candidatar agora:** num toque, baixa o currículo ajustado no modelo escolhido, abre a vaga e marca a candidatura.
 - **Vagas compatíveis:** ordena pela aderência, filtra as compatíveis (70% ou mais dos obrigatórios) e aceita várias vagas coladas de uma vez, separadas por `---`.
-- **Vagas do dia:** um robô no GitHub Actions busca vagas novas todo dia de manhã (Adzuna para vagas do Brasil, com chave guardada nos segredos do repositório, Remotive para vagas remotas de tecnologia e Google Notícias para editais de concursos, seletivos, mestrado, especialização e bolsas) e o app mostra cada uma com a aderência ao currículo mais compatível, com os botões Ver vaga, Comparar e Não combina. O robô e os termos de busca ficam no repositório do portfólio (`scripts/buscar_vagas.py` e `comparador/busca-vagas.json`).
+- **Vagas do dia:** um robô no GitHub Actions busca vagas novas todo dia de manhã (Adzuna e Jooble para vagas do Brasil, Remotive para vagas remotas de tecnologia e Google Notícias para editais de concursos, seletivos, mestrado, especialização e bolsas). Com uma chave do Gemini ou do Groq nos segredos do repositório, o robô lê o texto público de cada vaga nova e guarda requisitos, escolaridade, tipo, modalidade e um resumo em português, o que traduz as vagas em inglês e melhora a comparação; o currículo nunca passa pelo robô e o app mostra cada uma com a aderência ao currículo mais compatível, com os botões Ver vaga, Comparar e Não combina. O robô e os termos de busca ficam no repositório do portfólio (`scripts/buscar_vagas.py` e `comparador/busca-vagas.json`).
+- **Confiança da vaga:** aponta sinais comuns de golpe (pedido de taxa, Pix, dados bancários, ganho fácil, contato só por WhatsApp, e-mail pessoal, pressa) e confere a empresa pelo CNPJ na BrasilAPI (Receita Federal, gratuita e sem chave): nome, situação, cidade, data de abertura e atividade.
+- **Todas as cidades do Brasil na busca**, pela API de localidades do IBGE (gratuita, sem chave).
+- **IA com reserva:** Gemini, Groq ou Claude, cada um com a própria chave. Se o escolhido falhar ou atingir o limite, o app tenta o outro que tiver chave salva.
 - **Sem limite de vagas salvas.**
 
 <img src="docs/modelos-curriculo.png" alt="Os seis modelos de currículo com cores, fontes e foto diferentes" width="820">
@@ -111,7 +114,7 @@ Diferenciais que faltam:   Nuvem, Inglês
 | Python | Extração, comparação e regras |
 | Streamlit | Interface web em Python |
 | JavaScript, HTML e CSS | Aplicativo para celular (PWA), sem servidor |
-| Google Gemini ou Claude (opcional) | Requisitos fora do catálogo, textos e perguntas de entrevista, com a chave da própria pessoa |
+| Google Gemini, Groq ou Claude (opcional) | Requisitos fora do catálogo, textos e perguntas de entrevista, com a chave da própria pessoa |
 | pdf.js | Leitura do PDF no aparelho |
 | jsPDF | Currículo ajustado em PDF, gerado no aparelho |
 | pypdf | Leitura do currículo em PDF |
@@ -134,6 +137,7 @@ comparador-vaga-curriculo/
 │   ├── ia.js             # IA opcional com validação da resposta
 │   ├── pdf.js            # Os 6 modelos de currículo em PDF e o estilo escolhido
 │   ├── fontes/           # Lato e Crimson Text (licença OFL), só com os caracteres usados
+│   ├── confianca.js      # Sinais de golpe e consulta do CNPJ (BrasilAPI)
 │   ├── ats.js            # Sistema da vaga, checagem do currículo, vagas semelhantes
 │   ├── textos.js         # Mensagem, carta, entrevista, painel do mercado, busca e currículo ajustado
 │   ├── app.js            # Tela, leitura de PDF, histórico
@@ -216,7 +220,7 @@ node --test web/testes/*.test.mjs
 
 Os 16 testes em Python cobrem: vagas de outras áreas (enfermagem, administrativo, mestrado), requisitos escritos na mesma linha do título ("Requisitos: SQL e Python"), variações de escrita, Java x JavaScript, separação das seções da vaga, requisitos da vaga de exemplo, vaga sem títulos, vaga que começa apresentando a empresa, vaga em inglês, títulos desconhecidos, vaga sem competências conhecidas, cobertura e plano de estudo, validação da resposta da IA (formato certo, nomes inventados e formato errado) e uso das regras quando a IA falha.
 
-Os 38 testes do aplicativo conferem que o motor em JavaScript dá o mesmo resultado que o Python na vaga de exemplo, a evidência do currículo, o plano com exemplo de frase, vagas em português e inglês, vaga sem competências conhecidas, o catálogo igual nas duas versões, a leitura de modalidade, nível, salário e carga horária, a comparação com o salário de referência, o resumo sem competências que o currículo não mostra, a remoção de contatos antes da IA, a recusa de trechos que a IA inventou, a mensagem e a carta sem competências que o currículo não tem, as perguntas de entrevista, a soma do painel do mercado, os links de busca por contrato e local, a leitura do tipo de contrato, a montagem do currículo ajustado, a identificação do sistema da vaga, a checagem para ATS, a semelhança entre vagas com o resumo reaproveitado a separação de várias vagas coladas juntas a leitura de cargo, empresa e data nas experiências para os modelos de PDF, as cores e limites do estilo, os títulos em inglês a ordem das vagas do dia pelo currículo mais aderente, a escolaridade e o tipo de oportunidade da vaga e a busca de editais.
+Os 42 testes do aplicativo conferem que o motor em JavaScript dá o mesmo resultado que o Python na vaga de exemplo, a evidência do currículo, o plano com exemplo de frase, vagas em português e inglês, vaga sem competências conhecidas, o catálogo igual nas duas versões, a leitura de modalidade, nível, salário e carga horária, a comparação com o salário de referência, o resumo sem competências que o currículo não mostra, a remoção de contatos antes da IA, a recusa de trechos que a IA inventou, a mensagem e a carta sem competências que o currículo não tem, as perguntas de entrevista, a soma do painel do mercado, os links de busca por contrato e local, a leitura do tipo de contrato, a montagem do currículo ajustado, a identificação do sistema da vaga, a checagem para ATS, a semelhança entre vagas com o resumo reaproveitado a separação de várias vagas coladas juntas a leitura de cargo, empresa e data nas experiências para os modelos de PDF, as cores e limites do estilo, os títulos em inglês a ordem das vagas do dia pelo currículo mais aderente, a escolaridade e o tipo de oportunidade da vaga, a busca de editais, os sinais de golpe, a validação e consulta do CNPJ e o uso dos requisitos lidos pela IA do robô.
 
 ## Limitações
 
