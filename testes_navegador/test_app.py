@@ -6,6 +6,7 @@ depois python -m pytest testes_navegador -q. Sem o Playwright instalado, são pu
 
 from __future__ import annotations
 
+import os
 import functools
 import http.server
 import json
@@ -64,6 +65,7 @@ def violacoes(pg) -> list[str]:
         return []
     pg.add_script_tag(path=str(AXE))
     achadas = pg.evaluate("async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(', '))")
+    if achadas and os.environ.get("AXE_DEBUG"): print(pg.evaluate("async () => JSON.stringify((await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(v => v.nodes.map(n => n.failureSummary)))"))
     return achadas
 
 
@@ -247,3 +249,135 @@ def test_candidatura_por_email_e_whatsapp(pagina):
     assert pg.locator(".folha .etapa").count() == 5  # sem link nem plataforma: não precisa de conta
     assert violacoes(pg) == []
     assert erros == []
+
+
+def test_curriculo_e_carta_em_word(pagina, tmp_path):
+    import zipfile
+
+    pg, erros = pagina
+    comparar(pg)
+    pg.click("#barra-candidatar")
+    with pg.expect_download() as baixado:
+        pg.locator(".folha").get_by_role("button", name="Baixar em Word").click()
+    cv = tmp_path / "cv.docx"
+    baixado.value.save_as(cv)
+    assert baixado.value.suggested_filename.endswith(".docx")
+    with zipfile.ZipFile(cv) as z:
+        assert z.testzip() is None
+        assert "Maria Exemplo" in z.read("word/document.xml").decode("utf-8")
+    with pg.expect_download() as baixado:
+        pg.get_by_role("button", name="Baixar a carta em Word").click()
+    carta = tmp_path / "carta.docx"
+    baixado.value.save_as(carta)
+    with zipfile.ZipFile(carta) as z:
+        assert "Prezada equipe de recrutamento" in z.read("word/document.xml").decode("utf-8")
+    assert erros == []
+
+
+def test_carta_no_corpo_do_email_quando_a_vaga_pede(pagina):
+    from urllib.parse import unquote
+
+    pg, erros = pagina
+    pg.fill("#curriculo", CV)
+    pg.fill("#vaga", VAGA + "\nEnvie currículo e carta de apresentação para rh@lojaexemplo.com.br")
+    pg.click("#analisar")
+    pg.wait_for_selector("#tela-resultado:not([hidden])")
+    pg.click("#barra-candidatar")
+    caixa = pg.get_by_role("checkbox", name="Mandar a carta de apresentação no corpo do e-mail (a vaga pede carta)")
+    assert caixa.is_checked()
+    corpo = unquote(pg.get_by_role("link", name="Abrir e-mail já escrito").get_attribute("href"))
+    assert "Prezada equipe de recrutamento" in corpo and "Atenciosamente" in corpo
+    caixa.uncheck()
+    corpo = unquote(pg.get_by_role("link", name="Abrir e-mail já escrito").get_attribute("href"))
+    assert "Prezada equipe" not in corpo
+    assert violacoes(pg) == []
+    assert erros == []
+
+
+def test_curriculo_por_foto_le_o_texto(pagina):
+    pg, erros = pagina
+    # Leitor de imagem simulado: nos testes não há internet para baixar o Tesseract.
+    pg.evaluate("""() => { window.Tesseract = { createWorker: async (_l, _o, opcoes) => ({
+        recognize: async () => { opcoes.logger({ status: 'recognizing text', progress: 0.5 });
+          return { data: { text: 'Maria Exemplo\\n|\\nExperiência\\n- Atendi clientes no caixa e fiz a reposição de mercadorias\\nFormação\\nEnsino médio completo' } }; },
+        terminate: async () => {} }) }; }""")
+    png = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000" "1f15c4890000000d49444154789c6300010000050001" "0d0a2db40000000049454e44ae426082")
+    pg.set_input_files("#arquivo", files=[{"name": "curriculo-foto.png", "mimeType": "image/png", "buffer": png}])
+    pg.wait_for_function("document.querySelector('#curriculo').value.includes('reposição de mercadorias')")
+    assert "\n|\n" not in pg.input_value("#curriculo")
+    assert "era uma imagem" in pg.inner_text("#estado-arquivo")
+    assert erros == []
+
+
+def test_tenho_essa_experiencia_coloca_no_curriculo(pagina):
+    pg, erros = pagina
+    comparar(pg)
+    antes = pg.inner_text("#pct-obr")
+    linha = pg.locator("#lista-obr .item").filter(has=pg.locator(".item-nome", has_text="Estatística")).first
+    linha.get_by_role("button", name="Tenho essa experiência").click()
+    form = linha.locator(".form-tenho")
+    assert form.get_by_label("Palavra que vai no currículo").input_value() == "Estatística"
+    form.get_by_label("O que você fez").fill("calculei médias e testes de hipótese dos indicadores de vendas")
+    form.get_by_label("Onde (empresa, projeto, curso ou trabalho voluntário)").fill("projeto da faculdade")
+    assert violacoes(pg) == []
+    form.get_by_role("button", name="Colocar no currículo").click()
+    pg.wait_for_function(f"document.querySelector('#pct-obr').textContent !== {antes!r}")
+    nome = pg.locator("#lista-obr .item-nome").filter(has_text="Estatística").first
+    assert "✓" in nome.locator("xpath=ancestor::div[contains(@class,'item')][1]/span[contains(@class,'marcador')]").inner_text()
+    cv = pg.input_value("#curriculo")
+    assert "Calculei médias e testes de hipótese dos indicadores de vendas, com Estatística (projeto da faculdade)." in cv
+    assert erros == []
+
+
+def test_corrigir_titulos_e_formatacao_pelo_cartao_do_sistema(pagina):
+    pg, erros = pagina
+    # Sem seção de competências e com ícones no topo: dois pontos que os botões corrigem sozinhos.
+    cv = CV.split("\nCompetências")[0] + "\n\nFormação\nBacharelado em Estatística, UFMA, 2024"
+    cv = "✔ ★ ● ■ " + cv.replace("\n", " | ", 1)
+    pg.fill("#curriculo", cv)
+    pg.fill("#vaga", VAGA)
+    pg.click("#analisar")
+    pg.wait_for_selector("#tela-resultado:not([hidden])")
+    cartao = pg.locator("#cartao-ats")
+    assert "a aderência à vaga" in cartao.inner_text()
+    nota = int(pg.inner_text("#ats-nota"))
+    for botao in ["Corrigir os títulos", "Limpar a formatação"]:
+        cartao.get_by_role("button", name=botao).click()
+        pg.wait_for_timeout(200)
+    assert int(pg.inner_text("#ats-nota")) > nota
+    texto = pg.input_value("#curriculo")
+    assert "✔" not in texto and " | " not in texto
+    assert "\nCompetências\n" in texto
+    assert erros == []
+
+
+def test_primeiro_acesso_outra_cidade_e_contrato(endereco):
+    with playwright.sync_playwright() as p:
+        navegador = p.chromium.launch()
+        contexto = navegador.new_context(viewport={"width": 390, "height": 844})
+        contexto.route("**/*", lambda rota: rota.continue_() if rota.request.url.startswith("http://127.0.0.1") else rota.abort())
+        pg = contexto.new_page()
+        erros: list[str] = []
+        pg.on("pageerror", lambda e: erros.append(str(e)))
+        pg.goto(endereco)
+        pg.wait_for_selector(".boas-vindas")
+        pg.fill(".boas-vindas input", "Joana")
+        pg.click(".boas-vindas >> text=Continuar")
+        pg.click(".escolha >> text=Saúde")
+        pg.click(".escolha >> text=Primeiro emprego")
+        pg.click(".boas-vindas >> text=Continuar")
+        pg.get_by_role("radio", name="Presencial ou híbrido").click()
+        pg.get_by_role("radio", name="Em uma cidade").click()
+        pg.select_option(".boas-vindas select", "PI")
+        pg.get_by_label("Cidade onde quer trabalhar").fill("Teresina")
+        pg.get_by_role("radio", name="CLT").click()
+        assert violacoes(pg) == []
+        pg.click(".boas-vindas >> text=Continuar")
+        pg.get_by_role("button", name="Começar", exact=True).click()
+        pg.click(".aba[data-tela=historico]")
+        assert pg.input_value("#busca-termo") == "técnico de enfermagem sem experiência"
+        assert pg.input_value("#busca-cidade") == "Teresina"
+        pg.click(".aba[data-tela=ajustes]")
+        assert "Teresina-PI" in pg.inner_text("#perfil-resumo") and "CLT" in pg.inner_text("#perfil-resumo")
+        assert erros == []
+        navegador.close()
