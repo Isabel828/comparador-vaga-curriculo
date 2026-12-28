@@ -229,3 +229,21 @@ def test_primeiro_acesso(endereco):
         assert pg.locator(".boas-vindas").count() == 0
         assert erros == []
         navegador.close()
+
+
+def test_candidatura_por_email_e_whatsapp(pagina):
+    pg, erros = pagina
+    pg.fill("#curriculo", CV)
+    pg.fill("#vaga", VAGA + "\nInteressados enviar currículo para rh@lojaexemplo.com.br com o assunto: Analista de Dados.\nWhatsApp (98) 98123-4567")
+    pg.click("#analisar")
+    pg.wait_for_selector("#tela-resultado:not([hidden])")
+    pg.click("#barra-candidatar")
+    texto = pg.inner_text(".folha")
+    assert "rh@lojaexemplo.com.br" in texto and "Enviar a candidatura" in texto
+    escrito = pg.get_by_role("link", name="Abrir e-mail já escrito").get_attribute("href")
+    assert escrito.startswith("mailto:rh@lojaexemplo.com.br?subject=Analista%20de%20Dados")
+    zap = pg.get_by_role("link", name="Mandar mensagem no WhatsApp").get_attribute("href")
+    assert zap.startswith("https://wa.me/5598981234567?text=")
+    assert pg.locator(".folha .etapa").count() == 5  # sem link nem plataforma: não precisa de conta
+    assert violacoes(pg) == []
+    assert erros == []

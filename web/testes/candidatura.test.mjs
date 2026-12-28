@@ -96,3 +96,22 @@ test("perfil do primeiro acesso vira a busca inicial", () => {
   assert.equal(buscaDoPerfil({ area: "Outra", areaOutra: "Recepcionista", nivel: "" , modalidade: "os-dois"}).onde, "local");
   assert.equal(buscaDoPerfil({ area: "Outra", areaOutra: "Recepcionista" }).termo, "recepcionista");
 });
+
+import { comoSeCandidatar, textoDeEnvio } from "../candidatura.js";
+
+test("lê como a vaga recebe candidaturas: e-mail, WhatsApp, link e assunto", () => {
+  const vaga = `JOVEM APRENDIZ COMERCIAL - São Luís
+Interessados enviar currículo para rh.vagas@lojaexemplo.com.br com o assunto: Jovem Aprendiz Comercial.
+Dúvidas no WhatsApp (98) 98123-4567.
+Ou se inscreva em https://forms.gle/abc123.
+Logo: https://exemplo.com/logo.png`;
+  const c = comoSeCandidatar(vaga);
+  assert.deepEqual(c.emails, ["rh.vagas@lojaexemplo.com.br"]);
+  assert.equal(c.assunto, "Jovem Aprendiz Comercial");
+  assert.equal(c.whatsapps[0].numero, "5598981234567");
+  assert.equal(c.whatsapps[0].exibir, "(98) 98123-4567");
+  assert.deepEqual(c.links, ["https://forms.gle/abc123"]);
+  const nada = comoSeCandidatar("Analista de dados. Requisitos: SQL.");
+  assert.deepEqual([nada.emails, nada.links, nada.whatsapps, nada.assunto], [[], [], [], ""]);
+  assert.match(textoDeEnvio({ titulo: "Analista", nome: "Isabel" }), /vaga de Analista e envio meu currículo em anexo[\s\S]*Isabel$/);
+});
