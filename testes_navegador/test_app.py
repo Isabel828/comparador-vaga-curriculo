@@ -1,0 +1,146 @@
+"""Testes do aplicativo no navegador (Chromium sem janela), com os fluxos principais e a checagem de acessibilidade.
+
+Rodam no GitHub Actions. Localmente: pip install pytest playwright && playwright install chromium,
+depois python -m pytest testes_navegador -q. Sem o Playwright instalado, são pulados.
+"""
+
+from __future__ import annotations
+
+import functools
+import http.server
+import json
+import threading
+from pathlib import Path
+
+import pytest
+
+playwright = pytest.importorskip("playwright.sync_api")
+
+RAIZ = Path(__file__).resolve().parent.parent
+WEB = RAIZ / "web"
+CV = (WEB / "exemplos" / "curriculo_exemplo.txt").read_text(encoding="utf-8")
+VAGA = (WEB / "exemplos" / "vaga_analista_dados.txt").read_text(encoding="utf-8")
+AXE = RAIZ / "node_modules" / "axe-core" / "axe.min.js"
+
+
+@pytest.fixture(scope="module")
+def endereco():
+    manipulador = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(WEB))
+    manipulador.log_message = lambda *a, **k: None
+    servidor = http.server.ThreadingHTTPServer(("127.0.0.1", 0), manipulador)
+    threading.Thread(target=servidor.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{servidor.server_address[1]}/index.html"
+    servidor.shutdown()
+
+
+@pytest.fixture(params=["light", "dark"])
+def pagina(request, endereco):
+    with playwright.sync_playwright() as p:
+        navegador = p.chromium.launch()
+        contexto = navegador.new_context(viewport={"width": 420, "height": 900}, color_scheme=request.param, accept_downloads=True)
+        # Sem internet nos testes: bibliotecas externas e APIs respondem erro, e o app precisa continuar funcionando.
+        contexto.route("**/*", lambda rota: rota.continue_() if rota.request.url.startswith("http://127.0.0.1") else rota.abort())
+        pg = contexto.new_page()
+        erros: list[str] = []
+        pg.on("pageerror", lambda e: erros.append(str(e)))
+        pg.on("dialog", lambda d: d.accept())
+        pg.goto(endereco)
+        pg.wait_for_timeout(500)
+        yield pg, erros
+        navegador.close()
+
+
+def comparar(pg):
+    pg.fill("#curriculo", CV)
+    pg.fill("#vaga", VAGA)
+    pg.click("#analisar")
+    pg.wait_for_selector("#tela-resultado:not([hidden])")
+
+
+def violacoes(pg) -> list[str]:
+    if not AXE.exists():
+        return []
+    pg.add_script_tag(path=str(AXE))
+    achadas = pg.evaluate("async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(', '))")
+    return achadas
+
+
+def test_comparar_e_resultado(pagina):
+    pg, erros = pagina
+    comparar(pg)
+    assert "%" in pg.inner_text("#pct-obr")
+    assert pg.locator("#lista-obr .item").count() > 0 or pg.inner_text("#lista-obr")
+    assert violacoes(pg) == []
+    assert erros == []
+
+
+def test_candidatura_lembretes_e_agenda(pagina):
+    pg, erros = pagina
+    comparar(pg)
+    pg.click("#status button.status-candidatei")
+    assert pg.input_value("#retorno")  # retorno marcado sozinho para 7 dias depois
+    assert "acompanhamento" in pg.inner_text("#mensagens-candidatura")
+    pg.fill("#entrevista", "2030-01-10T14:00")
+    pg.dispatch_event("#entrevista", "change")
+    with pg.expect_download() as baixado:
+        pg.click("#agenda-vaga")
+    ics = Path(baixado.value.path()).read_text(encoding="utf-8")
+    assert "BEGIN:VEVENT" in ics and "DTSTART:20300110T140000" in ics
+    assert erros == []
+
+
+def test_ferramentas_de_candidatura(pagina):
+    pg, erros = pagina
+    comparar(pg)
+    pg.click(".ferramenta[data-ferramenta=formulario]")
+    assert pg.locator("#painel-ferramenta .pergunta").count() == 8
+    pg.click(".ferramenta[data-ferramenta=mensagem]")
+    assert len(pg.input_value("#painel-ferramenta textarea")) > 40
+    pg.click(".ferramenta[data-ferramenta=entrevista]")
+    pg.locator("#painel-ferramenta .pergunta summary").first.click()
+    pg.locator("#painel-ferramenta .pergunta textarea").first.fill("No estágio, o problema era o atraso dos relatórios. Eu analisei as planilhas e criei um script em Python. O resultado foi que o relatório passou de 3 dias para 2 horas.")
+    pg.locator("#painel-ferramenta .pergunta").first.get_by_text("Avaliar resposta").click()
+    assert "Nota" in pg.inner_text("#painel-ferramenta .retorno-treino")
+    pg.click("text=Começar simulado")
+    assert pg.locator(".simulado").count() == 1
+    pg.click(".simulado >> text=Agora não")
+    assert pg.locator(".simulado").count() == 0
+    assert erros == []
+
+
+def test_vagas_painel_linkedin_e_frases(pagina):
+    pg, erros = pagina
+    comparar(pg)
+    pg.click("#status button.status-entrevista")
+    pg.click(".aba[data-tela=historico]")
+    pg.wait_for_timeout(300)
+    pg.click("#cartao-linkedin summary")
+    pg.fill("#li-titulo", "Estudante")
+    pg.dispatch_event("#li-titulo", "change")
+    pg.click("#li-analisar")
+    assert "competências mais pedidas" in pg.inner_text("#li-resultado")
+    assert violacoes(pg) == []
+    pg.click(".aba[data-tela=comparar]")
+    pg.click("#cartao-frases summary")
+    pg.fill("#frase-acao", "criar um painel de vendas")
+    pg.fill("#frase-ferramentas", "Power BI")
+    pg.click("#frase-montar")
+    assert "Criei um painel de vendas usando Power BI" in pg.inner_text("#frase-saida")
+    pg.click("#revisar-cv")
+    assert pg.inner_text("#revisao-cv")
+    assert erros == []
+
+
+def test_ajustes_tema_e_copia(pagina):
+    pg, erros = pagina
+    comparar(pg)
+    pg.click(".aba[data-tela=ajustes]")
+    pg.select_option("#tema", "escuro")
+    assert pg.evaluate("document.documentElement.dataset.tema") == "escuro"
+    with pg.expect_download() as baixado:
+        pg.click("#exportar")
+    copia = json.loads(Path(baixado.value.path()).read_text(encoding="utf-8"))
+    assert copia["app"] == "vaga-x-curriculo" and len(copia["historico"]) == 1
+    assert "chaves" not in copia["ajustes"]
+    assert violacoes(pg) == []
+    assert erros == []
