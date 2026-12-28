@@ -165,3 +165,32 @@ def test_por_que_nao_me_chamaram(pagina):
     assert "Inglês" in pg.inner_html("#diagnostico")
     assert violacoes(pg) == []
     assert erros == []
+
+
+def test_candidatura_passo_a_passo(pagina):
+    pg, erros = pagina
+    comparar(pg)
+    pg.click("#barra-candidatar")
+    assert pg.locator(".folha .etapa").count() == 6
+    pg.fill(".folha input[type=url]", "https://empresa.gupy.io/jobs/1")
+    pg.dispatch_event(".folha input[type=url]", "change")
+    assert "Entrar na Gupy" in pg.inner_text(".folha")
+    assert violacoes(pg) == []
+    pg.click(".folha >> text=Já enviei a candidatura")
+    assert "6 de 6" in pg.inner_text(".progresso-candidatura") or "de 6 etapas" in pg.inner_text(".progresso-candidatura")
+    pg.click(".folha-topo >> text=Fechar")
+    assert pg.locator("#status button.status-candidatei[aria-checked=true]").count() == 1
+    pg.click("#barra-ajustar")
+    assert "Ligar a IA em Ajustes" in pg.inner_text(".folha")
+    assert erros == []
+
+
+def test_frase_entra_no_curriculo(pagina):
+    pg, erros = pagina
+    pg.fill("#curriculo", CV)
+    pg.click("#cartao-frases summary")
+    pg.fill("#frase-acao", "criar um painel de vendas")
+    pg.click("#frase-montar")
+    pg.click("#frase-saida >> text=Usar esta")
+    assert "- Criei um painel de vendas." in pg.input_value("#curriculo")
+    assert erros == []
