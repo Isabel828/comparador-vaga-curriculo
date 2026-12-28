@@ -516,3 +516,51 @@ def test_aviso_de_vagas_novas_pelo_ntfy(pagina):
     assert pg.get_attribute("#ntfy-abrir", "href") == "https://ntfy.sh/vagas-do-dia-vxc"
     assert violacoes(pg) == []
     assert erros == []
+
+
+def test_adicionar_habilidades_sem_ia_com_sugestao(pagina):
+    pg, erros = pagina
+    comparar(pg)
+    pg.click("#barra-ajustar")
+    folha = pg.locator(".folha")
+    assert "Adicionar habilidades" in folha.inner_text()
+    item = folha.locator(".item-habilidade").filter(has_text="Estatística").first
+    item.get_by_role("checkbox").check()
+    item = folha.locator(".item-habilidade").filter(has_text="Estatística").first
+    assert "Sugestão para o currículo" in item.inner_text()
+    item.get_by_role("button", name="Usar esta frase").click()
+    item = folha.locator(".item-habilidade").filter(has_text="Estatística").first
+    assert item.get_by_label("O que você fez").input_value() != ""
+    assert violacoes(pg) == []
+    folha.get_by_role("button", name="Colocar no currículo").click()
+    pg.wait_for_function("document.querySelector('#curriculo').value.includes('Estatística')")
+    assert "✓" in pg.locator("#lista-obr .item-nome").filter(has_text="Estatística").first.locator("xpath=ancestor::div[contains(@class,'item')][1]/span[contains(@class,'marcador')]").inner_text()
+    assert erros == []
+
+
+def test_ia_pede_permissao_para_competencia_nova(pagina):
+    pg, erros = pagina
+    pg.evaluate("""() => {
+      localStorage.setItem('vxc.ajustes', JSON.stringify({ perfil: { pulou: true }, provedor: 'gemini', chaves: { gemini: 'teste' } }));
+    }""")
+    comparar(pg)
+    # IA ligada só agora, para a comparação não chamar a análise.
+    pg.evaluate("""() => { const a = JSON.parse(localStorage.getItem('vxc.ajustes')); a.iaAtiva = true; localStorage.setItem('vxc.ajustes', JSON.stringify(a));
+      const original = window.fetch;
+      window.fetch = (url, op) => {
+        if (!String(url).includes('googleapis')) return original(url, op);
+        const cv = document.querySelector('#curriculo').value;
+        const curriculo = cv.replace('Competências', 'Competências\\nSéries temporais, Docker');
+        return Promise.resolve(new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ resumo: 'Analista de dados.', curriculo, mudancas: ['Ajustei'] }) }] } }] }), { status: 200 }));
+      }; }""")
+    pg.click("#barra-ajustar")
+    folha = pg.locator(".folha")
+    folha.get_by_role("button", name="Ajustar agora").click()
+    folha.get_by_role("button", name="Confirmar e ver o currículo").wait_for()
+    assert "Você tem?" in folha.inner_text()
+    folha.get_by_role("checkbox", name="Tenho Docker").check()
+    assert violacoes(pg) == []
+    folha.get_by_role("button", name="Confirmar e ver o currículo").click()
+    texto = folha.locator("textarea").input_value()
+    assert "Docker" in texto and "Séries temporais" not in texto
+    assert erros == []
