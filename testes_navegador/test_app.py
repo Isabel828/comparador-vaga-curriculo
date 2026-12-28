@@ -564,3 +564,58 @@ def test_ia_pede_permissao_para_competencia_nova(pagina):
     texto = folha.locator("textarea").input_value()
     assert "Docker" in texto and "Séries temporais" not in texto
     assert erros == []
+
+
+def test_revisao_item_por_item_aceita_e_acrescenta_resultado(pagina):
+    pg, erros = pagina
+    cv = "Ana Souza\nana@email.com\nExperiência\n- Desenvolvimento de painéis de vendas em Power BI\n- Atendi 40 clientes por dia\nFormação\nAdministração"
+    pg.fill("#curriculo", cv)
+    pg.click("#revisar-cv")
+    item = pg.locator(".item-revisao").first
+    assert "Desenvolvi painéis de vendas em Power BI" in item.inner_text()
+    item.locator("input").fill("reduzi o tempo do relatório semanal de 1 dia para 2 horas")
+    item.get_by_role("button", name="Acrescentar resultado").click()
+    texto = pg.input_value("#curriculo")
+    assert "- Desenvolvi painéis de vendas em Power BI. Resultado: reduzi o tempo do relatório semanal de 1 dia para 2 horas." in texto
+    assert "- Atendi 40 clientes por dia" in texto
+    assert violacoes(pg) == []
+    assert erros == []
+
+
+def test_comparar_proposta_clt_e_pj(pagina):
+    pg, erros = pagina
+    comparar(pg)
+    pg.click(".ferramenta[data-ferramenta=proposta]")
+    painel = pg.locator("#painel-ferramenta")
+    painel.get_by_label("Salário bruto por mês (R$)").fill("5000")
+    painel.get_by_label("Valor da nota por mês (R$)").fill("5000")
+    assert "A CLT rende" in painel.inner_text()
+    painel.get_by_label("Valor da nota por mês (R$)").fill("12000")
+    assert "A PJ rende" in painel.inner_text()
+    assert "Para empatar com essa CLT" in painel.inner_text()
+    assert violacoes(pg) == []
+    assert erros == []
+
+
+def test_filtro_sem_experiencia_e_curriculo_de_iniciante(pagina):
+    pg, erros = pagina
+    vagas = {"atualizado": "2026-12-28T09:00:00Z", "vagas": [
+        {"id": "a", "titulo": "Estágio em Administração", "empresa": "Loja", "local": "São Luís", "descricao": "Excel e atendimento", "link": "https://exemplo.com/a"},
+        {"id": "b", "titulo": "Analista de Dados Pleno", "empresa": "Banco", "local": "Remoto", "remoto": True, "descricao": "Python e SQL", "link": "https://exemplo.com/b"},
+    ]}
+    pg.context.route("**/vagas-do-dia.json", lambda rota: rota.fulfill(status=200, content_type="application/json", body=json.dumps(vagas)))
+    pg.evaluate("localStorage.setItem('vxc.ajustes', JSON.stringify({ perfil: { nome: 'Ana', area: 'Administração', nivel: 'Primeiro emprego', modalidade: 'os-dois' } }))")
+    pg.reload()
+    pg.wait_for_timeout(400)
+    comparar(pg)
+    pg.click(".ferramenta[data-ferramenta=pdf]")
+    assert "Modo estágio e primeiro emprego" in pg.inner_text("#painel-ferramenta")
+    pg.click(".ferramenta[data-ferramenta=entrevista]")
+    assert "ainda não tem experiência" in pg.inner_text("#painel-ferramenta")
+    pg.click(".aba[data-tela=historico]")
+    pg.wait_for_timeout(400)
+    pg.locator("#dia-filtros").get_by_role("button", name="Sem experiência 1").click()
+    lista = pg.inner_text("#dia-lista")
+    assert "Estágio em Administração" in lista and "Analista de Dados Pleno" not in lista
+    assert violacoes(pg) == []
+    assert erros == []
