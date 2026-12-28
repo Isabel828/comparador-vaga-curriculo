@@ -113,7 +113,7 @@ function desenharSeletor() {
   const idAtual = cvSelecionado();
   const chave = JSON.stringify(lista.map((c) => [c.id, c.nome]));
   if (chave === chaveSeletor) {
-    for (const b of seletor.children) b.classList.toggle("ativo", (b.dataset.id || null) === idAtual);
+    for (const b of seletor.children) { const ativo = (b.dataset.id || null) === idAtual; b.classList.toggle("ativo", ativo); b.setAttribute("aria-pressed", String(ativo)); }
     return;
   }
   chaveSeletor = chave;
@@ -121,7 +121,7 @@ function desenharSeletor() {
   for (const cv of lista) {
     const b = el("button", `chip ${cv.id === idAtual ? "ativo" : ""}`, cv.nome);
     b.dataset.id = cv.id;
-    b.setAttribute("role", "tab");
+    b.setAttribute("aria-pressed", String(cv.id === idAtual));
     b.addEventListener("click", () => selecionarCv(cv.id));
     seletor.append(b);
   }
@@ -1570,6 +1570,7 @@ function abrirFerramenta(tipo) {
       bloco.append(el("summary", null, q.pergunta));
       const area = el("textarea");
       area.rows = 4;
+      area.setAttribute("aria-label", `Resposta para: ${q.pergunta}`);
       area.value = salvas[q.id] ?? modelos[q.id];
       const pronta = el("p", "texto-sugestao");
       const atualizar = () => { pronta.textContent = preencherResposta(area.value, dadosVaga); };
@@ -1595,6 +1596,7 @@ function abrirFerramenta(tipo) {
   if (tipo === "mensagem" || tipo === "carta") {
     const modelo = () => (tipo === "mensagem" ? montarMensagem(base) : montarCarta({ ...base, resumo: montarResumo(reg.resultado, comparador, reg.titulo) }));
     const area = el("textarea", "texto-longo");
+    area.setAttribute("aria-label", tipo === "mensagem" ? "Mensagem para o recrutador" : "Carta de apresentação");
     area.rows = tipo === "mensagem" ? 8 : 14;
     area.value = reg.textos?.[tipo] ?? modelo();
     area.addEventListener("change", () => guardarTexto(reg, tipo, area.value));
@@ -1631,6 +1633,7 @@ function abrirFerramenta(tipo) {
     const area = el("textarea");
     area.rows = 4;
     area.placeholder = "Sua resposta, em primeira pessoa: eu fiz, eu desenvolvi...";
+    area.setAttribute("aria-label", `Sua resposta: ${q.pergunta}`);
     area.value = respostas[q.pergunta] || "";
     area.addEventListener("change", () => { reg.respostas = { ...(reg.respostas || {}), [q.pergunta]: area.value }; salvarRegistro(reg); });
     const retorno = el("div", "retorno-treino");
@@ -1760,6 +1763,7 @@ function abrirSimulado(reg, perguntas, cv) {
     tempo.setAttribute("aria-live", "off");
     const area = el("textarea");
     area.rows = 6;
+    area.setAttribute("aria-label", `Sua resposta: ${q.pergunta}`);
     area.placeholder = Reconhecer ? "Fale depois que a pergunta terminar. O que você falar aparece aqui." : "Escreva sua resposta. Neste navegador não dá para responder falando.";
     area.value = reg.respostas?.[q.pergunta] || "";
     const estado = el("p", "dica", "Ouvindo a pergunta...");
@@ -1997,6 +2001,7 @@ function desenharAjustes() {
     modelos.append(b);
   }
   desenharEstilo($("estilo-ajustes"));
+  $("tema").value = a.tema || "";
   $("avisos-ativos").checked = Boolean(a.avisos) && "Notification" in window && Notification.permission === "granted";
   $("avisos-estado").textContent = !("Notification" in window) ? "Este navegador não mostra avisos. Os lembretes continuam aparecendo dentro do app."
     : Notification.permission === "denied" ? "Os avisos estão bloqueados para este site. Libere nas configurações do navegador." : "";
@@ -2042,6 +2047,13 @@ $("ia-ativa").addEventListener("change", () => {
   salvarAjustes({ iaAtiva: $("ia-ativa").checked });
   atualizarPrivacidade();
 });
+function aplicarTema(tema) {
+  if (tema) document.documentElement.dataset.tema = tema; else delete document.documentElement.dataset.tema;
+  const escuro = tema === "escuro" || (!tema && window.matchMedia?.("(prefers-color-scheme: dark)").matches);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", escuro ? "#0f1a20" : "#1f4e63");
+}
+$("tema").addEventListener("change", () => { salvarAjustes({ tema: $("tema").value }); aplicarTema($("tema").value); });
+window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", () => aplicarTema(ajustes().tema || ""));
 $("avisos-ativos").addEventListener("change", async () => {
   if (!$("avisos-ativos").checked) { salvarAjustes({ avisos: false }); return; }
   if (!("Notification" in window)) { $("avisos-ativos").checked = false; return; }
@@ -2186,6 +2198,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
   selecionarCv(id);
   lerCompartilhado();
   desenharBusca();
+  aplicarTema(ajustes().tema || "");
   desenharLembretes();
   atualizarPrivacidade();
   avisarVagasNovas();
