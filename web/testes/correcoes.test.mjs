@@ -180,3 +180,14 @@ test("estágio e jovem aprendiz: CIEE, IEL, Super Estágios, Nube, Senac e Siste
 });
 import { detectarATS as detectarATSlocal0 } from "../ats.js";
 function detectarATSlocal(link) { return detectarATSlocal0(link).nome; }
+
+test("Maranhão: SINE pela SETRES, FAPEMA e SECTI nas bolsas, Agiel no estágio", () => {
+  const sites = (contrato, uf = "MA") => linksBusca("dados", { onde: "local", uf, cidade: "São Luís", contrato }).map((l) => l.site);
+  assert.ok(sites("CLT").includes("SINE-MA (SETRES)"));
+  assert.ok(!sites("CLT", "PI").includes("SINE-MA (SETRES)"));
+  assert.ok(sites("Estágio").includes("Agiel"));
+  assert.ok(["FAPEMA", "SECTI-MA"].every((s) => sites("Bolsa").includes(s)));
+  assert.ok(!linksBusca("dados", { onde: "local", uf: "SP", cidade: "Campinas", contrato: "Bolsa" }).some((l) => l.site === "FAPEMA"));
+  assert.equal(detectarATSlocal("https://patronage.fapema.br/edital/1"), "FAPEMA");
+  assert.equal(detectarATSlocal("https://www.agiel.com.br/site/vagas/123"), "Agiel");
+});
