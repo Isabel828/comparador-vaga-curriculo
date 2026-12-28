@@ -13,6 +13,9 @@ test("detecta o sistema pelo link e pelo texto", () => {
   assert.equal(detectarATS("https://empresa.gupy.io/jobs/123").nome, "Gupy");
   assert.equal(detectarATS("https://www.linkedin.com/jobs/view/1").nome, "LinkedIn");
   assert.equal(detectarATS("https://acme.wd5.myworkdayjobs.com/x").nome, "Workday");
+  assert.equal(detectarATS("https://v360.inhire.app/vagas/8cf1fe6b/estagio-em-suporte").nome, "InHire");
+  assert.equal(detectarATS("https://carreira.inhire.com.br/carreiras/carreiras-v360/").nome, "InHire");
+  assert.equal(detectarATS("", "Processo seletivo pela InHire, com entrevista por WhatsApp").nome, "InHire");
   const t = detectarATS("", "Inscreva-se pela Gupy até sexta");
   assert.deepEqual([t.nome, t.fonte], ["Gupy", "texto"]);
   const nada = detectarATS("", "Analista de dados");

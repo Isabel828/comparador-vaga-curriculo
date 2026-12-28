@@ -411,3 +411,19 @@ def test_ajuste_com_ia_mostra_tempo_cancela_e_tenta_de_novo(pagina):
     assert "Limite da IA atingido" in folha.inner_text()
     assert violacoes(pg) == []
     assert erros == []
+
+
+def test_vaga_da_inhire_sem_conta(pagina):
+    pg, erros = pagina
+    pg.fill("#curriculo", CV)
+    pg.fill("#vaga", VAGA)
+    pg.fill("#link", "https://v360.inhire.app/vagas/8cf1fe6b-9f92-4ad6-ae82-d9fa12b5e70c/estagio-em-suporte")
+    pg.click("#analisar")
+    pg.wait_for_selector("#tela-resultado:not([hidden])")
+    assert pg.inner_text("#ats-nome") == "InHire"
+    pg.click("#barra-candidatar")
+    folha = pg.locator(".folha")
+    assert "Inscrição na InHire (sem conta)" in folha.inner_text()
+    assert folha.get_by_role("link", name="Abrir a vaga para se candidatar").get_attribute("href").startswith("https://v360.inhire.app/vagas/")
+    assert folha.get_by_role("link", name="Entrar na InHire").count() == 0
+    assert erros == []
