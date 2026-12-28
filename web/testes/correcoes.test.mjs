@@ -165,3 +165,18 @@ test("ajuste com IA aceita números e competências que a pessoa confirmou", asy
     globalThis.fetch = original;
   }
 });
+
+import { linksBusca } from "../textos.js";
+test("estágio e jovem aprendiz: CIEE, IEL, Super Estágios, Nube, Senac e Sistema S", () => {
+  const sites = (contrato) => linksBusca("administração", { onde: "local", uf: "MA", cidade: "São Luís", contrato }).map((l) => l.site);
+  assert.ok(["CIEE", "IEL Carreiras", "Super Estágios", "Nube"].every((s) => sites("Estágio").includes(s)));
+  assert.ok(["CIEE", "Senac", "Senai e Sesc"].every((s) => sites("Jovem aprendiz").includes(s)));
+  assert.ok(!sites("CLT").includes("IEL Carreiras"));
+  const seletivo = linksBusca("administração", { onde: "local", uf: "MA", cidade: "São Luís", contrato: "Processo seletivo" });
+  assert.match(decodeURIComponent(seletivo.find((l) => l.site === "Senac, Senai, Sesc e IEL").url), /Senac OR Senai OR Sesc OR Sesi OR IEL/);
+  assert.equal(detectarATSlocal("https://www.ielcarreiras.com.br/vaga/123"), "IEL");
+  assert.equal(detectarATSlocal("https://www.superestagios.com.br/index/vaga.php?id=1"), "Super Estágios");
+  assert.equal(detectarATSlocal("https://www.ma.senac.br/processo-seletivo"), "Senac");
+});
+import { detectarATS as detectarATSlocal0 } from "../ats.js";
+function detectarATSlocal(link) { return detectarATSlocal0(link).nome; }
