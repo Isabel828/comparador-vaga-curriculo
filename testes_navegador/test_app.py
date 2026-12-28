@@ -40,6 +40,8 @@ def pagina(request, endereco):
         contexto = navegador.new_context(viewport={"width": 420, "height": 900}, color_scheme=request.param, accept_downloads=True)
         # Sem internet nos testes: bibliotecas externas e APIs respondem erro, e o app precisa continuar funcionando.
         contexto.route("**/*", lambda rota: rota.continue_() if rota.request.url.startswith("http://127.0.0.1") else rota.abort())
+        # Os fluxos principais começam depois do primeiro acesso (que tem um teste só dele).
+        contexto.add_init_script("if (!localStorage.getItem('vxc.ajustes')) localStorage.setItem('vxc.ajustes', JSON.stringify({ perfil: { pulou: true } }))")
         pg = contexto.new_page()
         erros: list[str] = []
         pg.on("pageerror", lambda e: erros.append(str(e)))
@@ -194,3 +196,36 @@ def test_frase_entra_no_curriculo(pagina):
     pg.click("#frase-saida >> text=Usar esta")
     assert "- Criei um painel de vendas." in pg.input_value("#curriculo")
     assert erros == []
+
+
+def test_primeiro_acesso(endereco):
+    with playwright.sync_playwright() as p:
+        navegador = p.chromium.launch()
+        contexto = navegador.new_context(viewport={"width": 390, "height": 844})
+        contexto.route("**/*", lambda rota: rota.continue_() if rota.request.url.startswith("http://127.0.0.1") else rota.abort())
+        pg = contexto.new_page()
+        erros: list[str] = []
+        pg.on("pageerror", lambda e: erros.append(str(e)))
+        pg.goto(endereco)
+        pg.wait_for_selector(".boas-vindas")
+        assert violacoes(pg) == []
+        pg.fill(".boas-vindas input", "Isabel")
+        pg.click(".boas-vindas >> text=Continuar")
+        pg.click(".escolha >> text=Dados e BI")
+        pg.click(".escolha >> text=Júnior")
+        pg.click(".boas-vindas >> text=Continuar")
+        pg.click(".escolha >> text=Remoto")
+        pg.click(".boas-vindas >> text=Continuar")
+        pg.fill(".boas-vindas textarea", CV)
+        pg.dispatch_event(".boas-vindas textarea", "change")
+        pg.get_by_role("button", name="Começar", exact=True).click()
+        assert pg.locator(".boas-vindas").count() == 0
+        assert "Olá, Isabel" in pg.inner_text(".topo")
+        assert pg.input_value("#curriculo").startswith(CV.splitlines()[0])
+        pg.click(".aba[data-tela=historico]")
+        assert pg.input_value("#busca-termo") == "analista de dados júnior"
+        pg.reload()
+        pg.wait_for_timeout(500)
+        assert pg.locator(".boas-vindas").count() == 0
+        assert erros == []
+        navegador.close()
