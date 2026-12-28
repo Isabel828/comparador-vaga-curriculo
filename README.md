@@ -2,7 +2,7 @@
 
 **Mostra quais requisitos de uma vaga o currículo cobre, o que falta e o que estudar**
 
-`Python 3.12` · `Streamlit` · `JavaScript (PWA)` · `LLM opcional com validação` · `59 testes automatizados`
+`Python 3.12` · `Streamlit` · `JavaScript (PWA)` · `LLM opcional com validação` · `67 testes automatizados`
 
 **Usar no celular:** [isabel828.github.io/comparador](https://isabel828.github.io/comparador/)
 
@@ -26,6 +26,12 @@ Quem procura emprego lê dezenas de vagas e precisa decidir rápido onde vale se
 - **Confiança da vaga:** aponta sinais comuns de golpe (pedido de taxa, Pix, dados bancários, ganho fácil, contato só por WhatsApp, e-mail pessoal, pressa) e confere a empresa pelo CNPJ na BrasilAPI (Receita Federal, gratuita e sem chave): nome, situação, cidade, data de abertura e atividade.
 - **Todas as cidades do Brasil na busca**, pela API de localidades do IBGE (gratuita, sem chave).
 - **IA com reserva:** Gemini, Groq ou Claude, cada um com a própria chave. Se o escolhido falhar ou atingir o limite, o app tenta o outro que tiver chave salva.
+- **Lembretes e agenda:** prazo de inscrição, data e hora da entrevista e dia de cobrar retorno (marcado sozinho 7 dias depois da candidatura). O app lista as próximas datas, avisa ao abrir (e na barra de notificações do celular, se a pessoa ligar) e gera um arquivo de agenda (.ics) com alarme, que abre no Google Agenda, no Outlook ou no Calendário.
+- **Painel da busca:** funil de comparadas, candidaturas, respostas, entrevistas e propostas, taxas de resposta e de entrevista, candidaturas por semana e quais sites, currículos, modelos de PDF e faixas de aderência dão mais entrevista, com conclusões em texto.
+- **Treino de entrevista com retorno:** a pessoa escreve ou fala a resposta (reconhecimento de voz do navegador, em português) e recebe uma avaliação feita no aparelho, pelo método STAR (situação, ação, resultado, número, tamanho). Com IA, recebe pontos fortes, o que melhorar e uma versão reescrita só com fatos da resposta e do currículo; uma versão com número que não estava no material é descartada.
+- **Perfil do LinkedIn:** a pessoa cola título, "Sobre" e competências, e o app compara com as competências mais pedidas nas vagas comparadas, separando as que já estão no currículo (podem ir para o perfil agora) das que precisam ser estudadas, e aponta problemas de título e "Sobre". Com IA, sugere título, "Sobre" e competências só com fatos do currículo. Nada é lido nem alterado no LinkedIn.
+- **Frases de conquista:** a pessoa responde o que fez, com quais ferramentas, para quem e o resultado, e o app monta a frase no formato ação, ferramenta, contexto e resultado. Com IA, dá três versões e descarta as que têm número que a pessoa não escreveu.
+- **Celular e computador:** "Enviar cópia" abre o compartilhamento do celular (Google Drive, WhatsApp, e-mail); no outro aparelho, "Restaurar cópia" junta as duas cópias e fica com a versão mais nova de cada vaga e currículo.
 - **Sem limite de vagas salvas.**
 
 <img src="docs/modelos-curriculo.png" alt="Os seis modelos de currículo com cores, fontes e foto diferentes" width="820">
@@ -51,7 +57,7 @@ A pasta [`web/`](web) tem a mesma análise em JavaScript, como aplicativo web in
 - **Candidatar-se:** gera o currículo em PDF ajustado para a vaga (resumo da vaga no topo e as competências pedidas primeiro, com experiência, formação e projetos como estão no original), a mensagem para o recrutador e a carta de apresentação, e um treino de entrevista com perguntas tiradas dos requisitos, onde a pessoa escreve e guarda as respostas.
 - **Buscar vagas e editais:** por tipo de oportunidade (CLT, PJ, freelance, estágio, trainee, jovem aprendiz, concurso público, processo seletivo, mestrado ou doutorado, bolsa), por escolaridade e por local (só remoto, todo o Brasil ou um estado e cidade), abre a busca já preenchida na Gupy, no LinkedIn, no Indeed, no Google Vagas, no InfoJobs, no Vagas.com, na Catho e, para vagas remotas, na Remotar (esses sites não têm API pública, então o app só abre a busca), mais 99Freelas e Workana para freelance e CIEE para estágio e aprendiz, com sugestões de termos tiradas dos currículos e das vagas já comparadas. A Gupy não tem busca pública para aplicativos (a API dela é para empresas), por isso a vaga escolhida volta para o app pelo botão Compartilhar.
 - **O que o mercado pede:** junta todas as vagas comparadas, mostra as competências mais pedidas, quais o currículo já cobre e uma lista de prioridades de estudo pelo que mais falta.
-- **Cópia de segurança** em arquivo, para trocar de aparelho sem perder nada.
+- **Cópia de segurança** em arquivo, que se junta com a do outro aparelho sem perder nada.
 - **Funciona sem internet** depois da primeira abertura.
 
 <br clear="right">
@@ -139,6 +145,7 @@ comparador-vaga-curriculo/
 │   ├── fontes/           # Lato e Crimson Text (licença OFL), só com os caracteres usados
 │   ├── confianca.js      # Sinais de golpe e consulta do CNPJ (BrasilAPI)
 │   ├── ats.js            # Sistema da vaga, checagem do currículo, vagas semelhantes
+│   ├── extras.js         # Lembretes e agenda, painel da busca, treino de entrevista, LinkedIn, frases e cópias
 │   ├── textos.js         # Mensagem, carta, entrevista, painel do mercado, busca e currículo ajustado
 │   ├── app.js            # Tela, leitura de PDF, histórico
 │   ├── sw.js             # Funcionamento sem internet
@@ -220,7 +227,7 @@ node --test web/testes/*.test.mjs
 
 Os 16 testes em Python cobrem: vagas de outras áreas (enfermagem, administrativo, mestrado), requisitos escritos na mesma linha do título ("Requisitos: SQL e Python"), variações de escrita, Java x JavaScript, separação das seções da vaga, requisitos da vaga de exemplo, vaga sem títulos, vaga que começa apresentando a empresa, vaga em inglês, títulos desconhecidos, vaga sem competências conhecidas, cobertura e plano de estudo, validação da resposta da IA (formato certo, nomes inventados e formato errado) e uso das regras quando a IA falha.
 
-Os 43 testes do aplicativo conferem que o motor em JavaScript dá o mesmo resultado que o Python na vaga de exemplo, a evidência do currículo, o plano com exemplo de frase, vagas em português e inglês, vaga sem competências conhecidas, o catálogo igual nas duas versões, a leitura de modalidade, nível, salário e carga horária, a comparação com o salário de referência, o resumo sem competências que o currículo não mostra, a remoção de contatos antes da IA, a recusa de trechos que a IA inventou, a mensagem e a carta sem competências que o currículo não tem, as perguntas de entrevista, a soma do painel do mercado, os links de busca por contrato e local, a leitura do tipo de contrato, a montagem do currículo ajustado, a identificação do sistema da vaga, a checagem para ATS, a semelhança entre vagas com o resumo reaproveitado a separação de várias vagas coladas juntas a leitura de cargo, empresa e data nas experiências para os modelos de PDF, as cores e limites do estilo, os títulos em inglês a ordem das vagas do dia pelo currículo mais aderente, a escolaridade e o tipo de oportunidade da vaga, a busca de editais, os sinais de golpe, a validação e consulta do CNPJ e o uso dos requisitos lidos pela IA do robô.
+Os 51 testes do aplicativo conferem que o motor em JavaScript dá o mesmo resultado que o Python na vaga de exemplo, a evidência do currículo, o plano com exemplo de frase, vagas em português e inglês, vaga sem competências conhecidas, o catálogo igual nas duas versões, a leitura de modalidade, nível, salário e carga horária, a comparação com o salário de referência, o resumo sem competências que o currículo não mostra, a remoção de contatos antes da IA, a recusa de trechos que a IA inventou, a mensagem e a carta sem competências que o currículo não tem, as perguntas de entrevista, a soma do painel do mercado, os links de busca por contrato e local, a leitura do tipo de contrato, a montagem do currículo ajustado, a identificação do sistema da vaga, a checagem para ATS, a semelhança entre vagas com o resumo reaproveitado a separação de várias vagas coladas juntas a leitura de cargo, empresa e data nas experiências para os modelos de PDF, as cores e limites do estilo, os títulos em inglês a ordem das vagas do dia pelo currículo mais aderente, a escolaridade e o tipo de oportunidade da vaga, a busca de editais, os sinais de golpe, a validação e consulta do CNPJ o uso dos requisitos lidos pela IA do robô, os lembretes e o arquivo de agenda, o painel da busca, a avaliação das respostas de entrevista, a comparação do perfil do LinkedIn, a montagem das frases de conquista, a recusa de sugestões da IA com números inventados e a junção de cópias de dois aparelhos.
 
 ## Limitações
 
