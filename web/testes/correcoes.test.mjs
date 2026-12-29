@@ -191,3 +191,11 @@ test("Maranhão: SINE pela SETRES, FAPEMA e SECTI nas bolsas, Agiel no estágio"
   assert.equal(detectarATSlocal("https://patronage.fapema.br/edital/1"), "FAPEMA");
   assert.equal(detectarATSlocal("https://www.agiel.com.br/site/vagas/123"), "Agiel");
 });
+
+test("Radar Vagas SLZ nas buscas do Maranhão e na detecção da vaga", () => {
+  const sites = (contrato, uf = "MA") => linksBusca("vendas", { onde: "local", uf, cidade: "São Luís", contrato }).map((l) => l.site);
+  assert.ok(sites("CLT").includes("Radar Vagas SLZ"));
+  assert.ok(!sites("CLT", "CE").includes("Radar Vagas SLZ"));
+  assert.ok(sites("Concurso público").includes("Radar Vagas SLZ (avisos)"));
+  assert.equal(detectarATSlocal("https://radarvagasslz.app/vagas/analista-de-projetos-v360-089425"), "Radar Vagas SLZ");
+});
