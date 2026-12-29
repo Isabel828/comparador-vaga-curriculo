@@ -199,3 +199,8 @@ test("Radar Vagas SLZ nas buscas do Maranhão e na detecção da vaga", () => {
   assert.ok(sites("Concurso público").includes("Radar Vagas SLZ (avisos)"));
   assert.equal(detectarATSlocal("https://radarvagasslz.app/vagas/analista-de-projetos-v360-089425"), "Radar Vagas SLZ");
 });
+
+test("Empregare e Sicoob", () => {
+  assert.ok(linksBusca("caixa", { onde: "local", uf: "MA", cidade: "São Luís" }).some((l) => l.site === "Empregare (Sicoob e outras)"));
+  assert.equal(detectarATSlocal("https://sicoob.empregare.com/pt-br/vaga-caixa_192302"), "Empregare");
+});

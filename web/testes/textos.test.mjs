@@ -88,7 +88,7 @@ test("busca de concursos, seletivos, mestrado e bolsas vai para editais", async 
 test("botões para InfoJobs, Vagas.com, Catho e Remotar", async () => {
   const { linksBusca } = await import("../textos.js");
   const remoto = linksBusca("analista de dados", { onde: "remoto" }).map((l) => l.site);
-  assert.deepEqual(remoto.slice(4), ["InfoJobs", "Vagas.com", "Catho", "Remotar"]);
+  assert.deepEqual(remoto.slice(4), ["InfoJobs", "Vagas.com", "Catho", "Empregare (Sicoob e outras)", "Remotar"]);
   const local = linksBusca("Analista de Dados Júnior", { onde: "local", uf: "MA", cidade: "São Luís" });
   assert.equal(local.find((l) => l.site === "Vagas.com").url, "https://www.vagas.com.br/vagas-de-analista-de-dados-junior");
   assert.match(decodeURIComponent(local.find((l) => l.site === "InfoJobs").url), /site:infojobs\.com\.br Analista de Dados Júnior São Luís, MA/);
