@@ -619,3 +619,87 @@ def test_filtro_sem_experiencia_e_curriculo_de_iniciante(pagina):
     assert "Estágio em Administração" in lista and "Analista de Dados Pleno" not in lista
     assert violacoes(pg) == []
     assert erros == []
+
+
+def test_modo_so_testar_nao_salva_e_permite_salvar(pagina):
+    pg, erros = pagina
+    pg.check("#so-testar")
+    comparar(pg)
+    assert "Modo teste: nada foi salvo" in pg.inner_text("#aviso-teste")
+    assert pg.evaluate("JSON.parse(localStorage.getItem('vxc.historico') || '[]').length") == 0
+    assert pg.evaluate("JSON.parse(localStorage.getItem('vxc.curriculos') || '[]').length") == 0
+    pg.get_by_role("button", name="Salvar esta vaga e o currículo").click()
+    assert pg.evaluate("JSON.parse(localStorage.getItem('vxc.historico') || '[]').length") == 1
+    assert pg.is_hidden("#aviso-teste")
+    assert violacoes(pg) == []
+    assert erros == []
+
+
+def test_entrevista_preparo_teste_de_perfil_e_linha_do_tempo(pagina):
+    pg, erros = pagina
+    comparar(pg)
+    pg.locator("#status").get_by_role("radio", name="Me candidatei").click()
+    linha = pg.inner_text("#linha-tempo")
+    assert "Vaga salva no app" in linha and "Candidatura enviada" in linha
+    pg.click(".ferramenta[data-ferramenta=entrevista]")
+    painel = pg.locator("#painel-ferramenta")
+    assert "Antes da entrevista" in painel.inner_text()
+    assert "Preparei 2 perguntas para fazer no fim" in painel.inner_text()
+    painel.locator("summary", has_text="Como você se descreve").click()
+    for i in range(8):
+        painel.locator(f"input[name=perfil-{i}][value=a]").check()
+    assert "Sou uma pessoa" in painel.inner_text()
+    assert violacoes(pg) == []
+    assert erros == []
+
+
+def test_formulario_copia_dados_rapidos(pagina):
+    pg, erros = pagina
+    comparar(pg)
+    pg.click(".ferramenta[data-ferramenta=formulario]")
+    chips = pg.locator(".chip-copiar")
+    assert chips.count() >= 1
+    rapidos = pg.inner_text(".dados-rapidos")
+    assert "Nome" in rapidos and "Maria Exemplo" in rapidos and "Analista de Dados" not in rapidos
+    assert pg.get_by_role("button", name="Copiar todas as respostas").is_visible()
+    assert violacoes(pg) == []
+    assert erros == []
+
+
+def test_pdf_destaque_e_dicas_do_sistema(pagina):
+    pg, erros = pagina
+    pg.fill("#link", "https://acme.gupy.io/jobs/123")
+    comparar(pg)
+    pg.click(".ferramenta[data-ferramenta=pdf]")
+    painel = pg.locator("#painel-ferramenta")
+    painel.locator(".cartao-modelo", has_text="Executivo").click()
+    assert "duas colunas" in pg.inner_text("#painel-ferramenta")
+    assert "Como a Gupy lê o currículo" in pg.inner_text("#painel-ferramenta")
+    pg.locator("#painel-ferramenta .cartao-modelo", has_text="Destaque").click()
+    assert "ativo" in pg.locator("#painel-ferramenta .cartao-modelo", has_text="Destaque").get_attribute("class")
+    assert "duas colunas" not in pg.inner_text("#painel-ferramenta")
+    assert violacoes(pg) == []
+    assert erros == []
+
+
+def test_vagas_do_dia_aceita_brasil_salario_e_pedidas(pagina):
+    pg, erros = pagina
+    vagas = {"atualizado": "2026-12-29T09:00:00Z", "vagas": [
+        {"id": "a", "titulo": "Data Analyst", "empresa": "Acme", "local": "Remoto (Anywhere in the World)", "remoto": True, "aceitaBrasil": True, "descricao": "SQL, Python and Power BI", "link": "https://exemplo.com/a", "fonte": "We Work Remotely"},
+        {"id": "b", "titulo": "Data Engineer", "empresa": "Beta", "local": "Remoto (USA Only)", "remoto": True, "aceitaBrasil": False, "descricao": "Python and SQL", "link": "https://exemplo.com/b", "fonte": "We Work Remotely"},
+        {"id": "c", "titulo": "Analista de Dados", "empresa": "Loja", "local": "São Luís", "descricao": "SQL e Excel. Salário: R$ 3.500,00", "link": "https://exemplo.com/c", "fonte": "Jooble"},
+    ]}
+    pg.context.route("**/vagas-do-dia.json", lambda rota: rota.fulfill(status=200, content_type="application/json", body=json.dumps(vagas)))
+    pg.reload()
+    pg.wait_for_timeout(400)
+    comparar(pg)
+    pg.click(".aba[data-tela=historico]")
+    pg.wait_for_timeout(400)
+    lista = pg.inner_text("#dia-lista").replace("\xa0", " ")
+    assert "R$ 3.500" in lista
+    assert "Aceita candidatos do Brasil" in lista
+    pg.locator("#dia-filtros").get_by_role("button", name="Remotas que aceitam o Brasil 1").click()
+    lista = pg.inner_text("#dia-lista")
+    assert "Data Analyst" in lista and "Data Engineer" not in lista
+    assert violacoes(pg) == []
+    assert erros == []
