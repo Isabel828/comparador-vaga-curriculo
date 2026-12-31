@@ -703,3 +703,62 @@ def test_vagas_do_dia_aceita_brasil_salario_e_pedidas(pagina):
     assert "Data Analyst" in lista and "Data Engineer" not in lista
     assert violacoes(pg) == []
     assert erros == []
+
+
+def test_puxar_descricao_pelo_link(pagina):
+    pg, erros = pagina
+    texto = "Title: Auxiliar Administrativo\nURL Source: https://exemplo.com/vaga/1\nMarkdown Content:\n# Auxiliar Administrativo\n## Requisitos\n* Excel\n* Atendimento ao cliente\n" + "Rotinas de escritório, arquivo e organização de documentos. " * 8
+    pg.context.route("https://r.jina.ai/**", lambda rota: rota.fulfill(status=200, content_type="text/plain", body=texto, headers={"Access-Control-Allow-Origin": "*"}))
+    pg.fill("#link", "https://exemplo.com/vaga/1")
+    pg.locator("#link").dispatch_event("change")
+    pg.wait_for_function("document.querySelector('#vaga').value.includes('Requisitos')", timeout=5000)
+    assert pg.input_value("#vaga").startswith("Auxiliar Administrativo")
+    assert "Descrição puxada do link" in pg.inner_text("#puxar-status")
+    pg.context.route("https://r.jina.ai/**", lambda rota: rota.fulfill(status=200, content_type="text/plain", body="Title: LinkedIn\nMarkdown Content:\nSign in to view", headers={"Access-Control-Allow-Origin": "*"}))
+    pg.fill("#vaga", "")
+    pg.fill("#link", "https://www.linkedin.com/jobs/view/2")
+    pg.click("#puxar-link")
+    pg.wait_for_function("document.querySelector('#puxar-status').textContent.includes('login')", timeout=5000)
+    assert pg.input_value("#vaga") == ""
+    assert violacoes(pg) == []
+    assert erros == []
+
+
+def test_botoes_de_tipo_mostram_onde_procurar_sem_termo(pagina):
+    pg, erros = pagina
+    pg.evaluate("localStorage.setItem('vxc.ajustes', JSON.stringify({ perfil: { nome: 'Ana', area: 'Administrativo', nivel: 'Júnior', modalidade: 'os-dois', cidade: 'São Luís', uf: 'MA' } }))")
+    pg.reload()
+    pg.wait_for_timeout(400)
+    pg.click(".aba[data-tela=historico]")
+    pg.locator("#busca-contrato").get_by_role("radio", name="Freelance").click()
+    sites = pg.inner_text("#busca-sites")
+    assert "assistente administrativo" in sites
+    assert sites.index("99Freelas") < sites.index("Gupy")
+    pg.locator("#busca-contrato").get_by_role("radio", name="Estágio").click()
+    assert pg.inner_text("#busca-sites").index("CIEE") < pg.inner_text("#busca-sites").index("Gupy")
+    assert violacoes(pg) == []
+    assert erros == []
+
+
+def test_aviso_abre_direto_na_vaga(pagina):
+    pg, erros = pagina
+    vagas = {"atualizado": "2026-12-29T09:00:00Z", "vagas": [
+        {"id": f"v{i}", "titulo": f"Vaga número {i}", "empresa": "Empresa", "local": "São Luís", "descricao": "Excel e atendimento", "link": f"https://exemplo.com/{i}", "fonte": "Jooble"} for i in range(15)
+    ]}
+    pg.context.route("**/vagas-do-dia.json", lambda rota: rota.fulfill(status=200, content_type="application/json", body=json.dumps(vagas)))
+    comparar(pg)
+    pg.goto(pg.url.split("?")[0] + "?vaga=v13")
+    pg.wait_for_selector(".vaga-dia.destacada", timeout=5000)
+    assert "Vaga número 13" in pg.inner_text(".vaga-dia.destacada")
+    assert "?vaga" not in pg.url
+    assert violacoes(pg) == []
+    assert erros == []
+
+
+def test_enviar_no_whatsapp_aparece_no_candidatar(pagina):
+    pg, erros = pagina
+    comparar(pg)
+    pg.click("#candidatar")
+    assert pg.get_by_role("button", name="Enviar no WhatsApp").first.is_visible()
+    assert violacoes(pg) == []
+    assert erros == []

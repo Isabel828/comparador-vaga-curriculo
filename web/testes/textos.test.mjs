@@ -62,14 +62,15 @@ test("currículo ajustado: resumo novo, competências da vaga primeiro, resto ig
 
 test("busca por tipo de contrato e localidade", () => {
   const est = linksBusca("dados", { onde: "local", uf: "MA", cidade: "São Luís", contrato: "Estágio" });
-  assert.equal(est[0].url, "https://portal.gupy.io/job-search/term=dados%20est%C3%A1gio%20S%C3%A3o%20Lu%C3%ADs");
-  assert.match(est[1].url, /location=S%C3%A3o%20Lu%C3%ADs%2C%20MA&f_JT=I$/);
-  assert.ok(est.some((l) => l.site === "CIEE"));
+  // No estágio, os agentes de estágio vêm primeiro; depois as plataformas gerais.
+  assert.equal(est[0].site, "CIEE");
+  assert.equal(est.find((l) => l.site === "Gupy").url, "https://portal.gupy.io/job-search/term=dados%20est%C3%A1gio%20S%C3%A3o%20Lu%C3%ADs");
+  assert.match(est.find((l) => l.site === "LinkedIn").url, /location=S%C3%A3o%20Lu%C3%ADs%2C%20MA&f_JT=I$/);
   const br = linksBusca("analista de dados", { onde: "brasil", contrato: "CLT" });
   assert.match(br[1].url, /location=Brasil&f_JT=F$/);
   assert.match(br[3].url, /analista%20de%20dados%20CLT%20Brasil/);
   const free = linksBusca("power bi", { contrato: "Freelance" });
-  assert.deepEqual(free.slice(-2).map((l) => l.site), ["99Freelas", "Workana"]);
+  assert.deepEqual(free.slice(0, 2).map((l) => l.site), ["99Freelas", "Workana"]);
   assert.match(linksBusca("dados", { onde: "local", uf: "PI" })[2].url, /l=Piau%C3%AD$/);
 });
 
@@ -82,7 +83,7 @@ test("busca de concursos, seletivos, mestrado e bolsas vai para editais", async 
   assert.match(decodeURIComponent(m[1].url), /seleção mestrado ciência da computação online edital/);
   assert.equal(m[2].site, "Editais em PDF");
   const e = linksBusca("dados", { contrato: "Estágio", escolaridade: "tecnico" });
-  assert.match(decodeURIComponent(e[0].url), /dados nível técnico estágio/);
+  assert.match(decodeURIComponent(e.find((l) => l.site === "Gupy").url), /dados nível técnico estágio/);
 });
 
 test("botões para InfoJobs, Vagas.com, Catho e Remotar", async () => {
