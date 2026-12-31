@@ -22,8 +22,8 @@ test("no resumo, uma frase com ano não vira cabeçalho", () => {
   assert.equal(linhas[0].tipo, "texto");
 });
 
-test("cinco modelos, cada um com nível de leitura por ATS", () => {
-  assert.deepEqual(MODELOS.map((m) => m.id), ["executivo", "lateral-clara", "elegante", "moderno", "minimalista", "ats"]);
+test("sete modelos, cada um com nível de leitura por ATS", () => {
+  assert.deepEqual(MODELOS.map((m) => m.id), ["executivo", "lateral-clara", "elegante", "moderno", "minimalista", "destaque", "ats"]);
   assert.ok(MODELOS.every((m) => m.ats));
 });
 
